@@ -1,1 +1,6 @@
 .superpowers/
+.env
+zustand/
+__pycache__/
+*.pyc
+node_modules/
