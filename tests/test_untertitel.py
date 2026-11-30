@@ -20,7 +20,7 @@ def test_gruppen_zu_drei():
     d = zeilen(ass_text(w))
     assert len(d) == 2
     assert d[0].startswith("Dialogue: 0,0:00:00.00,0:00:01.20,Clip,")
-    assert d[0].endswith("{\\pos(540,1500)}ICH SCHWÖRE WALLAH")
+    assert d[0].endswith("{\\pos(540,1330)}ICH SCHWÖRE WALLAH")
 
 
 def test_pause_trennt():

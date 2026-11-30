@@ -28,8 +28,19 @@ def aufraeumen(
     liste = _gh("api", f"repos/{repo}/releases/tags/{tag}")
     if liste.returncode != 0:
         return []  # Release existiert noch nicht
+    release_id = json.loads(liste.stdout)["id"]
+    # Das Release-Objekt liefert nur die ersten 30 Assets; deshalb seitenweise holen.
+    assets = _gh(
+        "api", "--paginate", f"repos/{repo}/releases/{release_id}/assets?per_page=100",
+        "--jq", ".[] | {id, name, created_at}",
+    )
+    if assets.returncode != 0:
+        return []
     geloescht: list[str] = []
-    for asset in json.loads(liste.stdout).get("assets", []):
+    for zeile in assets.stdout.splitlines():
+        if not zeile.strip():
+            continue
+        asset = json.loads(zeile)
         erstellt = datetime.fromisoformat(asset["created_at"].replace("Z", "+00:00"))
         if erstellt < grenze:
             antwort = _gh("api", "-X", "DELETE", f"repos/{repo}/releases/assets/{asset['id']}")

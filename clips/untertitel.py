@@ -51,7 +51,7 @@ def _bereinigt(woerter: list[Wort]) -> list[Wort]:
 
 
 def ass_text(
-    woerter: list[Wort], max_woerter: int = 3, y_mitte: int = 1500
+    woerter: list[Wort], max_woerter: int = 3, y_mitte: int = 1330
 ) -> str | None:
     woerter = _bereinigt(woerter)
     if not woerter:
