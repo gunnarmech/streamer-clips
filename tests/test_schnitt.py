@@ -1,0 +1,86 @@
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from clips.schnitt import filtergraph, rendern, titel_zeilen
+from clips.untertitel import Wort, ass_text
+
+FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+
+
+def ffmpeg_pfad():
+    pfad = shutil.which("ffmpeg")
+    if pfad:
+        return pfad
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except ImportError:
+        return None
+
+
+def info(ffmpeg, datei):
+    r = subprocess.run([ffmpeg, "-hide_banner", "-i", str(datei)], capture_output=True, text=True)
+    return r.stderr
+
+
+def quelle_erzeugen(ffmpeg, ziel, mit_ton):
+    cmd = [ffmpeg, "-y", "-f", "lavfi", "-i", "testsrc=size=1920x1080:rate=30"]
+    if mit_ton:
+        cmd += ["-f", "lavfi", "-i", "sine"]
+    cmd += ["-t", "3", "-pix_fmt", "yuv420p", str(ziel)]
+    subprocess.run(cmd, check=True, capture_output=True)
+
+
+def test_titel_umbruch():
+    assert titel_zeilen("Trymacs rastet komplett aus wegen Eli") == [
+        "Trymacs rastet",
+        "komplett aus wegen Eli",
+    ]
+    lang = titel_zeilen("Das ist ein sehr langer Titel der niemals auf zwei Zeilen passt " * 3)
+    assert len(lang) == 2
+    assert lang[1].endswith("…")
+    assert len(lang[1]) <= 22
+
+
+def test_filter_ohne_untertitel(tmp_path):
+    g = filtergraph(["A"], None, FONTS, tmp_path)
+    assert "boxblur" in g
+    assert "subtitles" not in g
+
+
+def test_filter_mit_untertitel(tmp_path):
+    g = filtergraph(["A", "B"], tmp_path / "x.ass", FONTS, tmp_path)
+    assert "subtitles=" in g
+    assert g.count("drawtext") == 2
+
+
+@pytest.mark.skipif(ffmpeg_pfad() is None, reason="kein ffmpeg")
+def test_rendern_echt(tmp_path):
+    ff = ffmpeg_pfad()
+    quelle = tmp_path / "q.mp4"
+    quelle_erzeugen(ff, quelle, True)
+    ass = tmp_path / "u.ass"
+    ass.write_text(ass_text([Wort("hallo", 0.0, 0.5), Wort("Welt", 0.5, 1.0)]), encoding="utf-8")
+    ziel = tmp_path / "out.mp4"
+    rendern(quelle, ziel, "Trymacs rastet komplett aus wegen Eli: Übel", ass, ff)
+    assert ziel.exists()
+    text = info(ff, ziel)
+    assert re.search(r"Video:.*\b1080x1920\b", text)
+    assert "Audio:" in text
+
+
+@pytest.mark.skipif(ffmpeg_pfad() is None, reason="kein ffmpeg")
+def test_rendern_ohne_ton(tmp_path):
+    ff = ffmpeg_pfad()
+    quelle = tmp_path / "q.mp4"
+    quelle_erzeugen(ff, quelle, False)
+    ziel = tmp_path / "out.mp4"
+    rendern(quelle, ziel, "Nur Bild", None, ff)
+    text = info(ff, ziel)
+    assert re.search(r"Video:.*\b1080x1920\b", text)
+    assert "Audio:" not in text
