@@ -20,8 +20,9 @@ nur beim Freigeben der Engpass sein, nie beim Vorbereiten.
 
 1. Während ein eingetragener Streamer live ist, findet die Pipeline neue,
    schnell wachsende Zuschauer-Clips auf Twitch.
-2. Sie baut daraus ohne Zutun einen fertigen TikTok-Clip: 9:16 (1080x1920),
-   Facecam oben, Gameplay unten, große eingebrannte deutsche Untertitel.
+2. Sie baut daraus ohne Zutun einen fertigen TikTok-Clip: 9:16 (1080x1920)
+   nach der Vorlage im Abschnitt "Formate und Vorlage", mit großen
+   eingebrannten deutschen Untertiteln.
 3. Gunnar bekommt pro fertigem Clip eine ntfy-Nachricht aufs Handy mit
    Videovorschau und einem Knopf "Freigeben".
 4. Freigeben lädt den Clip als Entwurf in das Postfach des Clip-Accounts bei
@@ -32,7 +33,20 @@ nur beim Freigeben der Engpass sein, nie beim Vorbereiten.
    (also wahrscheinlich schon von anderen gepostet) und welche noch frisch
    wirken. Aus der Übersicht heraus kann er ebenfalls freigeben.
 6. Ein neuer Streamer ist eine neue Zeile in einer Konfigurationsdatei
-   (Twitch-Name, Lage der Facecam, Schwellenwerte).
+   (Twitch-Name, Schwellenwerte).
+7. **Vergessene Clips (Archiv).** Die Pipeline geht nach und nach die
+   meistgesehenen Clips älterer Zeiträume durch (Monate bis Jahre zurück)
+   und bietet täglich zwei bis drei davon als fertige Einzelclips an. Tempo
+   spielt hier keine Rolle; sie füllen Tage ohne Stream oder ohne Zeit.
+8. **Rankings (Zusammenschnitte).** Die Pipeline baut Top-5-Rankings nach
+   der Vorlage unten, in diesen Formaten: "Meistgesehene Clips" (reine
+   Twitch-Viewzahl, beliebiger Zeitraum), "Vergessene Clips" (alte
+   Top-Clips) und Kategorie-Rankings. Kategorien zum Start: Rage (ausrasten,
+   schreien), Lost (komische, peinliche, aus dem Zusammenhang gerissene
+   Momente), Lachflash, Fails. Eine neue Kategorie ist ein Eintrag mit
+   kurzer Beschreibung. Gunnar hat Wochenrückblicke ("beste Momente der
+   Woche") ausdrücklich abgelehnt; die gibt es nicht.
+9. Jeder Clip wird höchstens in einem Ranking verwendet.
 
 ## Nicht-Ziele (erste Version)
 
@@ -40,7 +54,8 @@ nur beim Freigeben der Engpass sein, nie beim Vorbereiten.
   Quelle sind nur die Clips, die Zuschauer auf Twitch schon erstellt haben.
 - Kein Kick, kein YouTube als Quelle.
 - Kein automatisches Posten. Es gibt nur Entwürfe.
-- Keine Hook-Texte oder Beschreibungen durch eine KI.
+- Keine Hook-Texte oder Beschreibungen durch eine KI. (Ausnahme: die
+  Kurztitel in der Ranking-Liste, siehe unten.)
 - Kein Einreichen bei Kampagnen und kein View-Tracking; das macht Gunnar.
 - Kein Mehr-Account-Betrieb.
 
@@ -56,6 +71,55 @@ nur beim Freigeben der Engpass sein, nie beim Vorbereiten.
 - Derselbe Twitch-Clip wird zweimal gemeldet oder zweimal hochgeladen.
 - Benachrichtigungsflut: Mehr als etwa 10 Nachrichten pro Streamer und Tag
   nerven und werden ignoriert.
+
+## Formate und Vorlage
+
+Grundlage ist eine Auswertung vom 30.11.2026: sechs der erfolgreichsten
+Ranking-Videos auf TikTok (bis 6,4 Mio. Aufrufe, darunter "Ranking Most
+Viewed Clips of IShowSpeed", "Ranking Funniest Dellor Rage Moments",
+"Vergessene Clips von Trymacs" mit 279.000 Aufrufen bei 2.000 Followern)
+nutzen alle dieselbe Vorlage. Sie wird nachgebaut; Gunnar hat den
+unscharfen Hintergrund am Beispiel gesehen und bestätigt.
+
+**Bildaufbau (alle Formate):**
+- Hintergrund: derselbe Clip auf volle Höhe vergrößert, stark unscharf und
+  leicht abgedunkelt, füllt 1080x1920.
+- Mitte: der Original-Clip im Querformat in voller Breite (1080 breit),
+  scharf, nicht zugeschnitten. Keine Aufteilung in Facecam und Gameplay.
+- Oben: Titel in zwei Zeilen, fett, weiß mit dicker schwarzer Kontur
+  (Akzentwort gelb möglich).
+- Untertitel (Einzelclips): eingebrannt, im unteren Bereich des scharfen
+  Clips oder knapp darunter, oberhalb der Zone, die die TikTok-Oberfläche
+  verdeckt.
+
+**Ranking zusätzlich:**
+- Links unter dem Titel die Liste 1. bis 5. Zu Beginn stehen nur die
+  Zahlen. Sobald ein Clip läuft, erscheint sein Kurztitel (zwei bis vier
+  Wörter, optional ein Emoji) hinter seiner Zahl, der aktuelle Eintrag
+  gelb, bereits gezeigte weiß, und bleibt bis zum Ende stehen.
+- Reihenfolge von 5 nach 1.
+- Fünf Clips, zusammen etwa 45 bis 90 Sekunden. Einzelne Clips werden dafür
+  bei Bedarf auf ihren Kern gekürzt (höchstens etwa 20 s je Clip). Kein
+  Intro, kein Outro, harte Schnitte.
+- Titelzeile je Format, zum Beispiel "Meistgesehene Clips / von Trymacs",
+  "Vergessene Clips / von Trymacs", "Trymacs / Rage Momente".
+
+**Kategorien:** Jeder bearbeitete Clip (frisch oder Archiv) bekommt eine
+Kategorie oder keine. Signale: Twitch-Titel, Transkript (Whisper läuft
+ohnehin), bei Rage zusätzlich Lautstärke. Eingeordnet wird mit einem
+kostenlosen Sprachmodell (OpenRouter-Gratismodelle wie beim Council von
+Gunnar); fällt es aus, nur über Schlüsselwörter im Titel.
+
+**Kurztitel und Freigabe beim Ranking:** Das Sprachmodell schlägt je Clip
+einen Kurztitel vor (Rückfall: gekürzter Twitch-Titel). Weil die Titel fest
+ins Video gebrannt werden, sieht Gunnar ein Ranking vor dem Rendern: eine
+Seite des Cloudflare Workers zeigt die fünf Clips mit Vorschaubild,
+vorgeschlagenem Kurztitel (änderbar) und Reihenfolge. "Rendern" startet den
+Bau; danach kommt die normale Meldung mit Vorschau und "Freigeben".
+
+**Wann ein Ranking vorgeschlagen wird:** sobald eine Kategorie oder ein
+Format fünf gute, noch nicht verwendete Clips hat, höchstens ein
+Ranking-Vorschlag pro Tag und Streamer.
 
 ## Rahmenbedingungen
 
@@ -96,12 +160,8 @@ nur beim Freigeben der Engpass sein, nie beim Vorbereiten.
    Szene) sollen nicht mehrfach gemeldet werden; ausreichend ist, Clips mit
    stark überlappendem Zeitpunkt im VOD als einen Moment zu behandeln, falls
    die API das hergibt.
-2. **Bauen.** Clip laden, auf 9:16 bringen: oberes Drittel die Facecam
-   (Ausschnitt fest je Streamer in der Konfiguration), darunter das Gameplay.
-   Hat ein Streamer keine Facecam-Angabe, Gameplay mittig mit unscharf
-   vergrößertem Hintergrund. Untertitel Wort für Wort oder in kurzen
-   Gruppen, groß, gut lesbar, in der unteren Bildhälfte über dem Bereich,
-   den die TikTok-Oberfläche verdeckt.
+2. **Bauen.** Clip laden, transkribieren, Kategorie bestimmen und nach der
+   Vorlage (Abschnitt "Formate und Vorlage") auf 9:16 bringen.
 3. **Melden.** ntfy-Nachricht: Streamer, Clip-Titel, Views, Alter, Vorschau
    (Video oder Vorschaubild) und Knopf "Freigeben".
 4. **Freigeben.** Der Knopf löst den Upload als Entwurf aus. Erfolg oder
@@ -128,11 +188,10 @@ nur beim Freigeben der Engpass sein, nie beim Vorbereiten.
   Twitchs internes GraphQL als zweiten Weg). Ohne das trägt das Konzept
   nicht. Schlägt der Download fehl, meldet die Pipeline das einmal per ntfy
   und überspringt den Clip, statt still zu scheitern.
-- **Layout je Twitch-Kategorie (Claudes Wahl nach Builder Check).** Der
-  Facecam-Ausschnitt wird je Streamer und Kategorie (game_id) eingestellt.
-  Kategorien ohne Eintrag (zum Beispiel Just Chatting) bekommen das Layout
-  mit unscharf vergrößertem Hintergrund. Keine automatische Facecam-Erkennung
-  in der ersten Version.
+- **Einzelclips in derselben Vorlage wie Rankings (Claudes Wahl).** Die
+  Facecam-Aufteilung entfällt ganz, damit auch keine Facecam-Ausschnitte je
+  Spiel. Einzelclips bekommen unscharfen Hintergrund, Clip in der Mitte,
+  Titel oben und Untertitel, nur ohne Liste.
 - **Sandbox-Upload ins Postfach ist erprobt.** Gunnars CBD040-App legt im
   Sandbox-Modus bereits Entwürfe ins Postfach des echten Kontos, und diese
   lassen sich posten. Für die neue App wird dasselbe erwartet. Falls es
