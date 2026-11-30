@@ -79,3 +79,24 @@ def test_archiv_top_views_ungesehen():
     cs = [clip(id=str(i), view_count=v) for i, v in enumerate([10, 50, 40, 30, 20])]
     z = Zustand(clips={"1": _bekannt()})
     assert [c.id for c in archiv_auswahl(cs, z, 3)] == ["2", "3", "4"]
+
+
+def test_archiv_ein_clip_pro_moment():
+    cs = [
+        clip(id="a", video_id="v", vod_offset=100, view_count=500),
+        clip(id="b", video_id="v", vod_offset=110, view_count=900),
+        clip(id="c", video_id="v", vod_offset=115, view_count=800),
+        clip(id="d", view_count=100),
+        clip(id="e", view_count=50),
+    ]
+    erg = archiv_auswahl(cs, Zustand(), 3)
+    assert [c.id for c in erg] == ["b", "d", "e"]
+
+
+def test_archiv_bekannter_moment():
+    cs = [
+        clip(id="a", video_id="v", vod_offset=100, view_count=500),
+        clip(id="d", view_count=100),
+    ]
+    z = Zustand(clips={"z": _bekannt(moment="v@3")})
+    assert [c.id for c in archiv_auswahl(cs, z, 3)] == ["d"]

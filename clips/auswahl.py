@@ -57,7 +57,9 @@ def frische_auswahl(
 def archiv_auswahl(clips: list[Clip], z: Zustand, anzahl: int) -> list[Clip]:
     bekannt = _bekannte_momente(z)
     frei = [
-        c for c in clips if c.id not in z.clips and moment_schluessel(c) not in bekannt
+        max(gruppe, key=lambda c: c.view_count)
+        for schluessel, gruppe in _gruppen(clips).items()
+        if schluessel not in bekannt and not any(c.id in z.clips for c in gruppe)
     ]
     frei.sort(key=lambda c: c.view_count, reverse=True)
     return frei[:anzahl]
