@@ -39,6 +39,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements-basis.txt
       - name: Upload
+        timeout-minutes: 12
         env:
           CLIP_ID: ${{ inputs.clip_id }}
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
