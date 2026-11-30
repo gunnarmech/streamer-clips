@@ -1,0 +1,7 @@
+archiv_pro_tag: 3
+tiktok_limit_24h: 5
+streamers:
+  - login: trymacs
+    name: Trymacs
+    min_views_per_minute: 30
+    min_views: 1500
