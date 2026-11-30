@@ -43,26 +43,48 @@ async function freigabe(url, env) {
   const sig = url.searchParams.get("sig") || "";
   if (!(await pruefen("freigabe", clip, sig, env.FREIGABE_SECRET))) return nackt(403);
   if (!CLIP_ID.test(clip)) return nackt(400);
+  const fehler = () =>
+    seite("Fehler", "<p>Freigabe fehlgeschlagen. Bitte später erneut versuchen.</p>", 502);
+  const kopf = {
+    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Accept: "application/vnd.github+json",
+    "User-Agent": "streamer-clips",
+  };
+  // Erst der Marker im Zustandszweig: GitHub haelt je Concurrency-Gruppe nur einen wartenden
+  // Lauf, der Upload-Lauf arbeitet deshalb alle Marker ab und nicht nur seine eigene Clip-ID.
+  const markerSenden = () =>
+    fetch(`https://api.github.com/repos/${env.REPO}/contents/freigaben/${clip}`, {
+      method: "PUT",
+      headers: kopf,
+      body: JSON.stringify({
+        message: `Freigabe ${clip}`,
+        content: btoa(new Date().toISOString()),
+        branch: "zustand",
+      }),
+    });
+  try {
+    let marker = await markerSenden();
+    // 409 kann eine gleichzeitige Aenderung am Zweig sein: einmal wiederholen.
+    if (marker.status === 409) marker = await markerSenden();
+    // 422 (Datei existiert, sha fehlt) und 409 (Marker liegt schon): kein Fehler.
+    if (!marker.ok && marker.status !== 422 && marker.status !== 409) return fehler();
+  } catch {
+    return fehler();
+  }
   let antwort;
   try {
     antwort = await fetch(
       `https://api.github.com/repos/${env.REPO}/actions/workflows/upload.yml/dispatches`,
       {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-          Accept: "application/vnd.github+json",
-          "User-Agent": "streamer-clips",
-        },
+        headers: kopf,
         body: JSON.stringify({ ref: "main", inputs: { clip_id: clip } }),
       },
     );
   } catch {
-    return seite("Fehler", "<p>Freigabe fehlgeschlagen. Bitte später erneut versuchen.</p>", 502);
+    return fehler();
   }
-  if (!antwort.ok) {
-    return seite("Fehler", "<p>Freigabe fehlgeschlagen. Bitte später erneut versuchen.</p>", 502);
-  }
+  if (!antwort.ok) return fehler();
   return seite("Freigegeben", "<h1>Freigegeben, kommt in 2 bis 3 Minuten ins Postfach</h1>");
 }
 
@@ -82,8 +104,10 @@ async function karte(id, e, basis, geheimnis, jetzt) {
   const heiss = e.heiss ? ' <span class="heiss">HEISS</span>' : "";
   const video = e.asset_url ? `<p><a href="${esc(e.asset_url)}">Video ansehen</a></p>` : "";
   let aktion;
-  if (e.status === "hochgeladen") {
+  if (e.status === "hochgeladen" || e.status === "verarbeitung") {
     aktion = "<p>im Postfach</p>";
+  } else if (e.status === "fehler") {
+    aktion = "<p>fehlgeschlagen</p>";
   } else {
     const sig = await signieren("freigabe", id, geheimnis);
     const ziel = `${basis}/freigabe?clip=${encodeURIComponent(id)}&sig=${sig}`;
