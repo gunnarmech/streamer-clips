@@ -74,3 +74,77 @@ def test_tokenablage_rundreise(tmp_path):
     assert tokenablage.lesen(pfad, schluessel) == daten
     with pytest.raises(InvalidToken):
         tokenablage.lesen(pfad, Fernet.generate_key().decode())
+
+
+STATUS = "https://open.tiktokapis.com/v2/post/publish/status/fetch/"
+
+
+@responses.activate
+def test_zu_grosse_datei_ohne_http(tmp_path, monkeypatch):
+    video = tmp_path / "gross.mp4"
+    video.write_bytes(b"x")
+    monkeypatch.setattr(tiktok, "MAX_BYTES", 0)
+    with pytest.raises(RuntimeError) as fehler:
+        tiktok.inbox_upload("zugriff", video)
+    assert "zu gross" in str(fehler.value)
+    assert len(responses.calls) == 0
+
+
+@responses.activate
+def test_datenupload_verbindungsfehler_ohne_url(tmp_path):
+    import requests
+
+    video = tmp_path / "c.mp4"
+    video.write_bytes(b"x")
+    responses.post(INIT, json={
+        "data": {"publish_id": "p", "upload_url": UPLOAD}, "error": {"code": "ok", "message": ""},
+    })
+    responses.put(UPLOAD, body=requests.ConnectionError(f"Max retries exceeded with url: {UPLOAD}"))
+    with pytest.raises(RuntimeError) as fehler:
+        tiktok.inbox_upload("zugriff", video)
+    assert "Verbindung fehlgeschlagen" in str(fehler.value)
+    assert "upload.example" not in str(fehler.value) and UPLOAD not in str(fehler.value)
+
+
+@responses.activate
+def test_init_verbindungsfehler_ohne_url(tmp_path):
+    import requests
+
+    video = tmp_path / "c.mp4"
+    video.write_bytes(b"x")
+    responses.post(INIT, body=requests.ConnectionError("boom https://geheim.example/x"))
+    with pytest.raises(RuntimeError) as fehler:
+        tiktok.inbox_upload("zugriff", video)
+    assert "Verbindung fehlgeschlagen" in str(fehler.value)
+    assert "geheim.example" not in str(fehler.value)
+
+
+@responses.activate
+def test_init_ohne_upload_url(tmp_path):
+    video = tmp_path / "c.mp4"
+    video.write_bytes(b"x")
+    responses.post(INIT, json={"data": {"publish_id": "p"}, "error": {"code": "ok", "message": ""}})
+    with pytest.raises(RuntimeError) as fehler:
+        tiktok.inbox_upload("zugriff", video)
+    assert "upload_url" in str(fehler.value)
+
+
+@responses.activate
+def test_status_abfrage():
+    responses.post(STATUS, json={
+        "data": {"status": "FAILED", "fail_reason": "file_format_check_failed"},
+        "error": {"code": "ok", "message": ""},
+    })
+    assert tiktok.status_detail("zugriff", "pub1") == ("FAILED", "file_format_check_failed")
+    assert tiktok.status("zugriff", "pub1") == "FAILED"
+    anfrage = responses.calls[0].request
+    assert json.loads(anfrage.body) == {"publish_id": "pub1"}
+    assert anfrage.headers["Authorization"] == "Bearer zugriff"
+
+
+@responses.activate
+def test_status_fehler_ohne_token():
+    responses.post(STATUS, status=400, json={"data": {}, "error": {"code": "invalid_publish_id", "message": "weg"}})
+    with pytest.raises(RuntimeError) as fehler:
+        tiktok.status("zugriff", "pub1")
+    assert "invalid_publish_id" in str(fehler.value) and "zugriff" not in str(fehler.value)

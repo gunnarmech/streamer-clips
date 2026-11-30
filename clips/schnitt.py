@@ -8,6 +8,9 @@ SCHRIFTDATEI = "Montserrat-ExtraBold.ttf"
 TITEL_Y = (150, 245)
 MAX_GROESSE = 78
 MIN_GROESSE = 48
+MAX_BYTES = 64 * 1024 * 1024
+CRF = 21
+CRF_KLEIN = 26
 
 
 def _lesbar(text: str) -> str:
@@ -99,6 +102,25 @@ def filtergraph(
     return ";".join(stufen)
 
 
+def _ffmpeg_befehl(ffmpeg: str, quelle: Path, graph: str, ziel: Path, crf: int) -> list[str]:
+    return [
+        ffmpeg, "-y", "-i", str(quelle),
+        "-filter_complex", graph,
+        "-map", "[out]", "-map", "0:a?",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
+        "-maxrate", "6M", "-bufsize", "12M",
+        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
+        "-movflags", "+faststart", "-r", "30",
+        str(ziel),
+    ]
+
+
+def _lauf(cmd: list[str]) -> None:
+    ergebnis = subprocess.run(cmd, capture_output=True, text=True)
+    if ergebnis.returncode != 0:
+        raise RuntimeError(f"ffmpeg fehlgeschlagen: {ergebnis.stderr[-800:]}")
+
+
 def rendern(
     quelle: Path,
     ziel: Path,
@@ -106,18 +128,12 @@ def rendern(
     ass_pfad: Path | None,
     ffmpeg: str = "ffmpeg",
 ) -> None:
+    """Rendert unter MAX_BYTES; ist das Ergebnis zu gross, einmal mit crf 26 neu."""
     fonts_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
     with tempfile.TemporaryDirectory(prefix="schnitt-") as tmp:
         graph = filtergraph(titel_zeilen(titel), ass_pfad, fonts_dir, Path(tmp))
-        cmd = [
-            ffmpeg, "-y", "-i", str(quelle),
-            "-filter_complex", graph,
-            "-map", "[out]", "-map", "0:a?",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
-            "-movflags", "+faststart", "-r", "30",
-            str(ziel),
-        ]
-        ergebnis = subprocess.run(cmd, capture_output=True, text=True)
-    if ergebnis.returncode != 0:
-        raise RuntimeError(f"ffmpeg fehlgeschlagen: {ergebnis.stderr[-800:]}")
+        _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF))
+        if Path(ziel).stat().st_size > MAX_BYTES:
+            _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF_KLEIN))
+    if Path(ziel).stat().st_size > MAX_BYTES:
+        raise RuntimeError("Clip ist auch bei hoeherer Kompression ueber 64 MB")

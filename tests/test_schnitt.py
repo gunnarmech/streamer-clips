@@ -115,3 +115,41 @@ def test_emoji_wird_entfernt():
 
 def test_filter_enthaelt_expansion_none(tmp_path):
     assert "expansion=none" in filtergraph(["A"], None, FONTS, tmp_path)
+
+
+def _fake_ffmpeg(groessen, aufrufe):
+    def fake(cmd, **kw):
+        aufrufe.append(cmd)
+        Path(cmd[-1]).write_bytes(b"x" * groessen[min(len(aufrufe), len(groessen)) - 1])
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    return fake
+
+
+def test_befehl_begrenzt_bitrate(tmp_path, monkeypatch):
+    aufrufe = []
+    monkeypatch.setattr("clips.schnitt.subprocess.run", _fake_ffmpeg([10], aufrufe))
+    rendern(tmp_path / "q.mp4", tmp_path / "o.mp4", "Titel", None)
+    cmd = aufrufe[0]
+    assert cmd[cmd.index("-maxrate") + 1] == "6M"
+    assert cmd[cmd.index("-bufsize") + 1] == "12M"
+    assert cmd[cmd.index("-crf") + 1] == "21"
+    assert len(aufrufe) == 1
+
+
+def test_zu_gross_einmal_mit_crf_26_neu(tmp_path, monkeypatch):
+    aufrufe = []
+    monkeypatch.setattr("clips.schnitt.MAX_BYTES", 100)
+    monkeypatch.setattr("clips.schnitt.subprocess.run", _fake_ffmpeg([500, 50], aufrufe))
+    rendern(tmp_path / "q.mp4", tmp_path / "o.mp4", "Titel", None)
+    assert len(aufrufe) == 2
+    assert aufrufe[1][aufrufe[1].index("-crf") + 1] == "26"
+
+
+def test_immer_zu_gross_fehler(tmp_path, monkeypatch):
+    aufrufe = []
+    monkeypatch.setattr("clips.schnitt.MAX_BYTES", 100)
+    monkeypatch.setattr("clips.schnitt.subprocess.run", _fake_ffmpeg([500, 400], aufrufe))
+    with pytest.raises(RuntimeError, match="64 MB"):
+        rendern(tmp_path / "q.mp4", tmp_path / "o.mp4", "Titel", None)
+    assert len(aufrufe) == 2
