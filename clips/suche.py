@@ -121,20 +121,20 @@ def lauf(
     return z
 
 
-def fehlende_umgebung() -> list[str]:
-    return [n for n in ENV_NAMEN if not os.environ.get(n)]
+def fehlende_umgebung(namen: tuple[str, ...] = ENV_NAMEN) -> list[str]:
+    return [n for n in namen if not os.environ.get(n)]
 
 
-def umgebung_oder_ende(beschreibung: str) -> dict[str, str]:
+def umgebung_oder_ende(beschreibung: str, namen: tuple[str, ...] = ENV_NAMEN) -> dict[str, str]:
     """Liest die Umgebung; fehlt etwas, werden nur die Namen genannt (nie Werte)."""
     if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
-        print(f"{beschreibung}\nBenoetigte Umgebungsvariablen: {', '.join(ENV_NAMEN)}")
+        print(f"{beschreibung}\nBenoetigte Umgebungsvariablen: {', '.join(namen)}")
         raise SystemExit(0)
-    fehlt = fehlende_umgebung()
+    fehlt = fehlende_umgebung(namen)
     if fehlt:
         print(f"Fehlende Umgebungsvariablen: {', '.join(fehlt)}", file=sys.stderr)
         raise SystemExit(2)
-    return {n: os.environ[n] for n in ENV_NAMEN}
+    return {n: os.environ[n] for n in namen}
 
 
 def hinweis_senden(env: dict[str, str]) -> Callable[[str, str], None]:

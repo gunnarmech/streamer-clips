@@ -1,0 +1,53 @@
+name: upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      clip_id:
+        description: Clip-ID aus der Freigabe
+        required: true
+        type: string
+
+concurrency:
+  group: upload
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Clip-ID pruefen
+        env:
+          CLIP_ID: ${{ inputs.clip_id }}
+        run: |
+          if ! [[ "$CLIP_ID" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "Ungueltige clip_id" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: zustand
+          path: zustand
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Upload
+        env:
+          CLIP_ID: ${{ inputs.clip_id }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_START: ${{ secrets.TIKTOK_REFRESH_START }}
+          ZUSTAND_KEY: ${{ secrets.ZUSTAND_KEY }}
+          NTFY_KANAL: ${{ secrets.NTFY_KANAL }}
+          ZUSTAND_DIR: zustand
+        run: python -m clips.upload "$CLIP_ID"
+      - name: Zustand sichern
+        if: always()
+        run: tools/zustand_push.sh zustand "Zustand aktualisiert (Upload)"
