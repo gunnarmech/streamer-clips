@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from clips.schnitt import filtergraph, rendern, titel_zeilen
+from clips.schnitt import filtergraph, passende_groesse, rendern, titel_zeilen
 from clips.untertitel import Wort, ass_text
 
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
@@ -84,3 +84,34 @@ def test_rendern_ohne_ton(tmp_path):
     text = info(ff, ziel)
     assert re.search(r"Video:.*\b1080x1920\b", text)
     assert "Audio:" not in text
+
+
+def test_titel_grossbuchstaben_passt():
+    from PIL import ImageFont
+
+    zeile, groesse = passende_groesse("W" * 22, FONTS)
+    assert groesse < 78
+    breite = ImageFont.truetype(str(FONTS / "Montserrat-ExtraBold.ttf"), groesse).getlength(zeile)
+    assert breite <= 1000
+
+
+def test_zu_breit_wird_gekuerzt():
+    from PIL import ImageFont
+
+    zeile, groesse = passende_groesse("W" * 60, FONTS)
+    assert groesse == 48 and zeile.endswith("…")
+    assert ImageFont.truetype(str(FONTS / "Montserrat-ExtraBold.ttf"), 48).getlength(zeile) <= 1000
+
+
+def test_erstes_wort_zu_lang():
+    z = titel_zeilen("Supercalifragilisticexpialigetisch kurz")
+    assert z[0].endswith("…") and len(z[0]) <= 22
+    assert titel_zeilen("Superlangeswortohnejedeleerstelle")[0].endswith("…")
+
+
+def test_emoji_wird_entfernt():
+    assert titel_zeilen("Das 😂 ist Übel ß") == ["Das ist Übel ß"]
+
+
+def test_filter_enthaelt_expansion_none(tmp_path):
+    assert "expansion=none" in filtergraph(["A"], None, FONTS, tmp_path)

@@ -4,3 +4,4 @@ faster-whisper
 cryptography
 yt-dlp
 tzdata
+Pillow

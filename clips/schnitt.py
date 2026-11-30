@@ -6,27 +6,58 @@ from pathlib import Path
 
 SCHRIFTDATEI = "Montserrat-ExtraBold.ttf"
 TITEL_Y = (150, 245)
+MAX_GROESSE = 78
+MIN_GROESSE = 48
+
+
+def _lesbar(text: str) -> str:
+    """Entfernt Zeichen, die Montserrat nicht darstellt (Emojis u.a.); Umlaute und ß bleiben."""
+    ok = [
+        c
+        for c in text
+        if c.isspace() or ord(c) < 0x250 or 0x2010 <= ord(c) <= 0x203A or c == "€"
+    ]
+    return " ".join("".join(ok).split())
+
+
+def _kuerzen(text: str, grenze: int) -> str:
+    return text if len(text) <= grenze else text[: grenze - 1].rstrip() + "…"
 
 
 def titel_zeilen(text: str, max_zeichen: int = 22) -> list[str]:
+    woerter = _lesbar(text).split()
     zeilen: list[str] = []
     aktuell = ""
-    woerter = text.split()
     for i, wort in enumerate(woerter):
         kandidat = f"{aktuell} {wort}".strip()
         if len(kandidat) <= max_zeichen or not aktuell:
             aktuell = kandidat
             continue
         zeilen.append(aktuell)
-        aktuell = wort
-        if len(zeilen) == 1:
-            rest = " ".join(woerter[i:])
-            if len(rest) <= max_zeichen:
-                return [zeilen[0], rest]
-            return [zeilen[0], rest[: max_zeichen - 1].rstrip() + "…"]
+        rest = " ".join(woerter[i:])
+        return [_kuerzen(zeilen[0], max_zeichen), _kuerzen(rest, max_zeichen)]
     if aktuell:
-        zeilen.append(aktuell)
-    return [z if len(z) <= max_zeichen else z[: max_zeichen - 1] + "…" for z in zeilen]
+        zeilen.append(_kuerzen(aktuell, max_zeichen))
+    return zeilen
+
+
+def passende_groesse(
+    zeile: str, fonts_dir: Path, max_breite: int = 1000
+) -> tuple[str, int]:
+    """Groesste Schriftgroesse (48 bis 78), bei der die Zeile hoechstens max_breite breit ist.
+
+    Passt sie auch bei 48 nicht, wird mit "…" gekuerzt, bis sie passt.
+    """
+    from PIL import ImageFont
+
+    schrift = str(fonts_dir / SCHRIFTDATEI)
+    for groesse in range(MAX_GROESSE, MIN_GROESSE - 1, -1):
+        if ImageFont.truetype(schrift, groesse).getlength(zeile) <= max_breite:
+            return zeile, groesse
+    font = ImageFont.truetype(schrift, MIN_GROESSE)
+    while len(zeile) > 1 and font.getlength(zeile) > max_breite:
+        zeile = zeile[:-2].rstrip() + "…" if zeile.endswith("…") else zeile[:-1].rstrip() + "…"
+    return zeile, MIN_GROESSE
 
 
 def _pfad(pfad: Path) -> str:
@@ -52,18 +83,18 @@ def filtergraph(
     schrift = _pfad(fonts_dir / SCHRIFTDATEI)
     drawtexts = []
     for i, zeile in enumerate(zeilen[: len(TITEL_Y)]):
+        zeile, groesse = passende_groesse(zeile, fonts_dir)
         datei = textdir / f"titel{i}.txt"
         datei.write_text(zeile, encoding="utf-8")
         drawtexts.append(
-            f"drawtext=fontfile={schrift}:textfile={_pfad(datei)}:fontsize=78"
-            f":fontcolor=white:borderw=6:bordercolor=black"
+            f"drawtext=fontfile={schrift}:textfile={_pfad(datei)}:fontsize={groesse}"
+            f":expansion=none:fontcolor=white:borderw=6:bordercolor=black"
             f":x=(w-text_w)/2:y={TITEL_Y[i]}"
         )
-    nachlauf = drawtexts
     if ass_pfad is not None:
-        nachlauf.append(f"subtitles={_pfad(ass_pfad)}:fontsdir={_pfad(fonts_dir)}")
-    if nachlauf:
-        stufen[3] += "," + ",".join(nachlauf)
+        drawtexts.append(f"subtitles={_pfad(ass_pfad)}:fontsdir={_pfad(fonts_dir)}")
+    if drawtexts:
+        stufen[3] += "," + ",".join(drawtexts)
     stufen[3] += "[out]"
     return ";".join(stufen)
 
@@ -83,7 +114,7 @@ def rendern(
             "-filter_complex", graph,
             "-map", "[out]", "-map", "0:a?",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-            "-c:a", "aac", "-b:a", "160k",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
             "-movflags", "+faststart", "-r", "30",
             str(ziel),
         ]
