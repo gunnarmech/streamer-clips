@@ -114,8 +114,31 @@ nur beim Freigeben der Engpass sein, nie beim Vorbereiten.
 - Eigenes Projekt `C:\Users\gunna\projects\streamer-clips`, eigenes Repo.
 - Quelle sind Zuschauer-Clips, nicht VODs.
 - Cloud statt PC.
+- **Freigabe über Cloudflare Worker (Gunnar entschieden, 30.11.2026).** Der
+  Knopf in der ntfy-Nachricht ruft einen kostenlosen Cloudflare Worker auf.
+  Der Link enthält nur eine Kennung und eine Signatur für genau diesen Clip,
+  keinen Token. Der Worker prüft die Signatur und startet sofort einen
+  GitHub-Workflow, der den Clip zu TikTok hochlädt. Den GitHub-Token hält nur
+  der Worker. Ziel: Clip binnen 2 bis 3 Minuten im TikTok-Postfach. Das
+  Cloudflare-Konto ist neu und kommt zur Einrichtung dazu.
 - Erste Streamer: Trymacs; ein, zwei mittelgroße deutsche Streamer wählt
   Gunnar später, die Pipeline ist streamerunabhängig.
+- **Clip-Download über inoffiziellen Weg (Claudes Wahl nach Builder Check).**
+  Helix liefert nur Metadaten; die Videodatei kommt über yt-dlp (oder
+  Twitchs internes GraphQL als zweiten Weg). Ohne das trägt das Konzept
+  nicht. Schlägt der Download fehl, meldet die Pipeline das einmal per ntfy
+  und überspringt den Clip, statt still zu scheitern.
+- **Layout je Twitch-Kategorie (Claudes Wahl nach Builder Check).** Der
+  Facecam-Ausschnitt wird je Streamer und Kategorie (game_id) eingestellt.
+  Kategorien ohne Eintrag (zum Beispiel Just Chatting) bekommen das Layout
+  mit unscharf vergrößertem Hintergrund. Keine automatische Facecam-Erkennung
+  in der ersten Version.
+- **Sandbox-Upload ins Postfach ist erprobt.** Gunnars CBD040-App legt im
+  Sandbox-Modus bereits Entwürfe ins Postfach des echten Kontos, und diese
+  lassen sich posten. Für die neue App wird dasselbe erwartet. Falls es
+  trotzdem nicht geht: Ersatzweg ist ein Download-Link zur fertigen Datei in
+  der ntfy-Nachricht (kein Anhang, also keine 15-MB-Grenze), Gunnar lädt dann
+  am Handy selbst hoch. Kein Audit-Antrag in der ersten Version.
 
 ## Dem Bauenden überlassen
 
@@ -124,9 +147,8 @@ nur beim Freigeben der Engpass sein, nie beim Vorbereiten.
   Beispiel Release-Assets im Repo), solange nichts Geheimes öffentlich wird
   und alte Clips nach einigen Tagen aufgeräumt werden.
 - Wie der Zustand zwischen Läufen gespeichert wird.
-- Wie der Freigabe-Knopf technisch ankommt, solange kein Token in ntfy
-  landet, die Freigabe am Handy mit höchstens zwei Tipps geht und keine
-  laufenden Kosten entstehen.
+- Die Einzelheiten des Freigabe-Wegs (siehe unten), solange kein Token in
+  ntfy landet und die Freigabe am Handy mit höchstens zwei Tipps geht.
 - Konkrete Schwellenwerte als Startwerte; sie werden nach den ersten Tagen
   angepasst.
 - Form der Abendübersicht.
@@ -136,7 +158,8 @@ nur beim Freigeben der Engpass sein, nie beim Vorbereiten.
 Diese Schritte macht Claude im Browser, Gunnar meldet sich nur an:
 neuer TikTok-Account für die Clips; TikTok-Entwickler-App mit Content Posting
 API im Sandbox-Modus und dem Clip-Account als Target User; einmalige
-TikTok-Autorisierung; Twitch-Entwickler-App; ntfy-Kanal; GitHub-Repo und
+TikTok-Autorisierung; Twitch-Entwickler-App; ntfy-Kanal; Cloudflare-Konto
+mit Worker; GitHub-Repo und
 Secrets.
 
 ## Woran Erfolg gemessen wird
