@@ -86,3 +86,41 @@ def test_text_archiv():
     c = clip(1, 5, views=1233)
     assert archiv.meldung_archiv(c, "Trymacs") == (
         "Vergessen: Trymacs: Alt 1", "1234 Views, vom 25.11.2026")
+
+
+def _lauf_mit(twitch, z, melden, sichern=None):
+    cfg = Config(streamers=[Streamer("trymacs", "Trymacs", 1.0, 1)])
+    hinweise = []
+
+    def hinweis(t, x):
+        hinweise.append(t)
+        raise RuntimeError("ntfy down")
+
+    z = archiv.lauf(cfg, twitch, z, JETZT, lambda c: Path(f"{c.id}.mp4"),
+                    lambda p: f"https://asset/{p.name}", melden, hinweis, sichern)
+    return z, hinweise
+
+
+def test_melden_fehler_buchen_fehler():
+    t = FakeTwitch([clip(i, 35 + i) for i in range(10)])
+    gemeldet = []
+
+    def melden(c, url):
+        if not gemeldet and not getattr(melden, "schon", False):
+            melden.schon = True
+            raise RuntimeError("ntfy down")
+        gemeldet.append(c.id)
+
+    z, hinweise = _lauf_mit(t, Zustand(), melden)
+    fehler = [k for k, e in z.clips.items() if e["status"] == "fehler"]
+    assert len(fehler) == 1 and len(hinweise) == 1
+    assert len(gemeldet) == 2  # restliche Clips der Auswahl werden trotzdem gemeldet
+    z2, _ = _lauf_mit(t, z, melden)
+    assert len(gemeldet) == 5 and len(set(gemeldet)) == 5 and fehler[0] not in gemeldet
+
+
+def test_sichern_nach_jedem_clip():
+    t = FakeTwitch([clip(i, 35 + i) for i in range(10)])
+    staende = []
+    _lauf_mit(t, Zustand(), lambda c, u: None, lambda z: staende.append(len(z.clips)))
+    assert staende == [1, 2, 3]

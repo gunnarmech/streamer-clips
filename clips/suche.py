@@ -56,6 +56,27 @@ def bauen_und_hochladen(
         return None
 
 
+def melden_und_buchen(
+    clip: Clip, art: str, heiss: bool, z: Zustand, now: datetime, url: str,
+    melden: Callable[[], None], hinweis: Callable[[str, str], None],
+) -> bool:
+    """Bucht den Clip als gemeldet, bevor gemeldet wird. Wirft melden, wird er "fehler"."""
+    z.clips[clip.id] = eintrag(clip, art, heiss, "gemeldet", now, url)
+    try:
+        melden()
+    except Exception as fehler:
+        z.clips[clip.id] = eintrag(clip, art, heiss, "fehler", now, url)
+        try:
+            hinweis(
+                f"Meldung fehlgeschlagen: {clip.broadcaster_login}",
+                f"{clip.id}: {type(fehler).__name__}: {str(fehler)[:200]}",
+            )
+        except Exception:
+            pass
+        return False
+    return True
+
+
 def meldung_frisch(treffer: Treffer, name: str, now: datetime) -> tuple[str, str]:
     c = treffer.clip
     minuten = round((now - c.created_at).total_seconds() / 60)
@@ -71,7 +92,12 @@ def lauf(
     hochladen: Callable[[Path], str],
     melden: Callable[[Treffer, str], None],
     hinweis: Callable[[str, str], None],
+    sichern: Callable[[Zustand], None] | None = None,
 ) -> Zustand:
+    def gesichert() -> None:
+        if sichern is not None:
+            sichern(z)
+
     for s in cfg.streamers:
         if twitch.is_live(s.login):
             z.live_zuletzt[s.login] = now.isoformat()
@@ -86,12 +112,12 @@ def lauf(
         )
         for t in frische_auswahl(clips, s, z, now):
             url = bauen_und_hochladen(t.clip, "frisch", t.heiss, z, now, bauen, hochladen, hinweis)
-            if url is None:
-                continue
-            melden(t, url)
-            z.clips[t.clip.id] = eintrag(t.clip, "frisch", t.heiss, "gemeldet", now, url)
-            schluessel = f"{s.login}|{tag(now)}"
-            z.meldungen[schluessel] = z.meldungen.get(schluessel, 0) + 1
+            if url is not None and melden_und_buchen(
+                t.clip, "frisch", t.heiss, z, now, url, lambda: melden(t, url), hinweis
+            ):
+                schluessel = f"{s.login}|{tag(now)}"
+                z.meldungen[schluessel] = z.meldungen.get(schluessel, 0) + 1
+            gesichert()
     return z
 
 
@@ -138,6 +164,7 @@ def main() -> None:
                 lambda c: bauen_modul.bauen(c, Path(tmp)),
                 lambda p: speicher.hochladen(p, env["GITHUB_REPOSITORY"]),
                 melden, hinweis_senden(env),
+                lambda zz: zustand.speichern(zz, ordner),
             )
         finally:
             zustand.speichern(z, ordner)

@@ -150,3 +150,34 @@ def test_env_fehlt_nennt_namen_ohne_werte(monkeypatch):
     monkeypatch.setenv("NTFY_KANAL", "geheim-kanal")
     fehlt = suche.fehlende_umgebung()
     assert "TWITCH_CLIENT_ID" in fehlt and "NTFY_KANAL" not in fehlt
+
+
+def test_melden_fehler_buchen_fehler_und_weiter():
+    s = Spuren()
+    ersteller = s.melden
+
+    def melden(treffer, url):
+        if treffer.clip.id == "c1":
+            raise RuntimeError("ntfy down")
+        ersteller(treffer, url)
+
+    def hinweis(titel, text):
+        raise RuntimeError("auch ntfy")
+
+    t = FakeTwitch(True, [clip(1, 3000), clip(2, 2000)])
+    z = suche.lauf(cfg(), t, Zustand(), JETZT, s.bauen, s.hochladen, melden, hinweis)
+    assert z.clips["c1"]["status"] == "fehler"
+    assert z.clips["c2"]["status"] == "gemeldet"
+    assert z.meldungen[f"trymacs|{tag(JETZT)}"] == 1
+    gebaut = len(s.gebaut)
+    suche.lauf(cfg(), t, z, JETZT, s.bauen, s.hochladen, melden, hinweis)
+    assert len(s.gebaut) == gebaut and len(s.gemeldet) == 1
+
+
+def test_sichern_nach_jedem_clip():
+    s = Spuren()
+    staende = []
+    suche.lauf(cfg(), FakeTwitch(True, [clip(1, 3000), clip(2, 2000)]), Zustand(), JETZT,
+               s.bauen, s.hochladen, s.melden, s.hinweis,
+               lambda z: staende.append(sorted(z.clips)))
+    assert staende == [["c1"], ["c1", "c2"]]

@@ -12,7 +12,7 @@ from clips.config import Config, load_config
 from clips.modell import Clip
 from clips.signatur import freigabe_url
 from clips.suche import (
-    CONFIG_PFAD, bauen_und_hochladen, eintrag, hinweis_senden, umgebung_oder_ende,
+    CONFIG_PFAD, bauen_und_hochladen, hinweis_senden, melden_und_buchen, umgebung_oder_ende,
 )
 from clips.twitch import Twitch
 from clips.zustand import BERLIN, Zustand
@@ -33,6 +33,7 @@ def lauf(
     hochladen: Callable[[Path], str],
     melden_archiv: Callable[[Clip, str], None],
     hinweis: Callable[[str, str], None],
+    sichern: Callable[[Zustand], None] | None = None,
 ) -> Zustand:
     for s in cfg.streamers:
         if s.login in z.archiv_bis:
@@ -51,12 +52,14 @@ def lauf(
             fehlgeschlagen = False
             for c in auswahl:
                 url = bauen_und_hochladen(c, "archiv", False, z, now, bauen, hochladen, hinweis)
-                if url is None:
+                if url is not None and melden_und_buchen(
+                    c, "archiv", False, z, now, url, lambda: melden_archiv(c, url), hinweis
+                ):
+                    offen -= 1
+                else:
                     fehlgeschlagen = True
-                    continue
-                melden_archiv(c, url)
-                z.clips[c.id] = eintrag(c, "archiv", False, "gemeldet", now, url)
-                offen -= 1
+                if sichern is not None:
+                    sichern(z)
             if len(auswahl) < gefragt:
                 # Fenster ist aufgebraucht: archiv_bis rueckt an dessen Anfang.
                 ende = start
@@ -90,6 +93,7 @@ def main() -> None:
                 lambda c: bauen_modul.bauen(c, Path(tmp)),
                 lambda p: speicher.hochladen(p, env["GITHUB_REPOSITORY"]),
                 melden, hinweis_senden(env),
+                lambda zz: zustand.speichern(zz, ordner),
             )
         finally:
             zustand.speichern(z, ordner)
