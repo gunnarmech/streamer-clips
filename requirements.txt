@@ -1,7 +1,4 @@
-requests
-PyYAML
+-r requirements-basis.txt
 faster-whisper
-cryptography
 yt-dlp
-tzdata
 Pillow

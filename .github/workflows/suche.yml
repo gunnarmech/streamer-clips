@@ -37,10 +37,11 @@ jobs:
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           NTFY_KANAL: ${{ secrets.NTFY_KANAL }}
           FREIGABE_SECRET: ${{ secrets.FREIGABE_SECRET }}
-          WORKER_URL: ${{ secrets.WORKER_URL }}
+          WORKER_URL: ${{ vars.WORKER_URL }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           ZUSTAND_DIR: zustand
+        timeout-minutes: 24
         run: python -m clips.suche
       - name: Zustand sichern
         if: always()
