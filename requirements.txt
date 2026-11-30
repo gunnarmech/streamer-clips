@@ -1,0 +1,4 @@
+-r requirements-basis.txt
+faster-whisper
+yt-dlp
+Pillow

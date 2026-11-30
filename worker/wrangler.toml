@@ -1,0 +1,6 @@
+name = "streamer-clips"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+REPO = "gunnarmech/streamer-clips"

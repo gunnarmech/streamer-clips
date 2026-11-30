@@ -1,0 +1,32 @@
+name: abend
+
+on:
+  schedule:
+    - cron: "0 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  abend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: zustand
+          path: zustand
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-basis.txt
+      - name: Abendübersicht
+        env:
+          NTFY_KANAL: ${{ secrets.NTFY_KANAL }}
+          FREIGABE_SECRET: ${{ secrets.FREIGABE_SECRET }}
+          WORKER_URL: ${{ vars.WORKER_URL }}
+          ZUSTAND_DIR: zustand
+        run: python -m clips.abend
