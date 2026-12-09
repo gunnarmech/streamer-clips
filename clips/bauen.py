@@ -6,7 +6,7 @@ from pathlib import Path
 
 from clips.modell import Clip
 from clips.schnitt import rendern
-from clips.untertitel import ass_text, transkribieren
+from clips.untertitel import ass_text, einblenden, transkribieren
 
 UNTERTITEL_Y = 1390
 
@@ -43,7 +43,7 @@ def bauen(clip: Clip, ordner: Path) -> Path:
     quelle = laden(clip, ordner)
     ass = None
     # Unter dem Clipband (656 bis 1264) im unscharfen Rand, damit nichts verdeckt wird.
-    text = ass_text(transkribieren(quelle), y_mitte=UNTERTITEL_Y)
+    text = ass_text(transkribieren(quelle), y_mitte=UNTERTITEL_Y) if einblenden() else None
     if text is not None:
         ass = ordner / f"{clip.id}.ass"
         ass.write_text(text, encoding="utf-8")

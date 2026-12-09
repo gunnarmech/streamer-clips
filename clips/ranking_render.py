@@ -15,7 +15,7 @@ from clips.schnitt import (
     _lesbar,
     _pfad,
 )
-from clips.untertitel import Wort, ass_text
+from clips.untertitel import Wort, ass_text, einblenden
 from clips.zuschnitt import CLIPBEREICH
 
 LISTE_UNTEN = 760
@@ -138,7 +138,7 @@ def _teile_rendern(
     for teil in teile:
         textdir = tmp / f"p{teil.platz}"
         textdir.mkdir(exist_ok=True)
-        ass_pfad = segment_ass(teil, textdir)
+        ass_pfad = segment_ass(teil, textdir) if einblenden() else None
         graph = segment_filter(
             teil, titel, listen_zeilen(teile, teil.platz), ass_pfad, fonts_dir, textdir
         )

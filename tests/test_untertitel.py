@@ -101,3 +101,13 @@ def test_begriffe_aus_yaml(tmp_path):
 def test_echte_config_hat_begriffe():
     from clips.untertitel import begriffe
     assert "Chef Strobl" in begriffe()
+
+
+def test_einblenden_schalter(tmp_path):
+    from clips.untertitel import einblenden
+    p = tmp_path / "s.yml"
+    p.write_text("untertitel_einblenden: true\n", encoding="utf-8")
+    assert einblenden(p) is True
+    p.write_text("archiv_pro_tag: 3\n", encoding="utf-8")
+    assert einblenden(p) is False
+    assert einblenden() is False  # echte streamers.yml: aus

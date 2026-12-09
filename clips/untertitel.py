@@ -36,6 +36,18 @@ def begriffe(pfad: Path = BEGRIFFE_PFAD) -> list[str]:
     return [str(b) for b in (roh.get("whisper_begriffe") or []) if str(b).strip()]
 
 
+def einblenden(pfad: Path = BEGRIFFE_PFAD) -> bool:
+    """Untertitel ins Video brennen? Schluessel untertitel_einblenden, Standard aus
+    (andere Clipper nutzen keine; TikTok erzeugt eigene automatische Untertitel)."""
+    try:
+        import yaml
+
+        roh = yaml.safe_load(pfad.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return False
+    return bool(roh.get("untertitel_einblenden", False))
+
+
 def transkribieren(pfad: Path, modell: str | None = None) -> list[Wort]:
     name = modell or os.environ.get("WHISPER_MODELL") or "medium"
     liste = begriffe()
