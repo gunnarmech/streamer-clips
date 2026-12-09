@@ -12,9 +12,11 @@ on:
         required: true
         type: string
 
-# Ein Lauf nach dem anderen, nie abbrechen: Doppelklicks im Worker koennen zwei Laeufe ausloesen.
+# Je Ranking serialisiert (Doppelklick im Worker); GitHub verwirft sonst wartende Laeufe einer
+# gemeinsamen Gruppe bis auf den juengsten. Verschiedene Rankings laufen parallel, der Zustand
+# wird ueber zustand_push.sh und zustand_merge zusammengefuehrt wie bei den anderen Workflows.
 concurrency:
-  group: ranking
+  group: ranking-${{ inputs.ranking_id }}
   cancel-in-progress: false
 
 permissions:
