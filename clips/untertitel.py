@@ -1,12 +1,18 @@
 """Untertitel: Transkription mit faster-whisper und Ausgabe als ASS."""
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 PAUSE_GRENZE = 0.6
 _SONDERZEICHEN = re.compile(r"[{}\\]")
-_modell = None
+_modelle: dict = {}
+
+UNTERTITEL_STIL = (
+    "Style: Clip,Montserrat ExtraBold,80,&H00FFFFFF,&H00FFFFFF,"
+    "&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,6,0,5,10,10,10,1\n"
+)
 
 
 @dataclass
@@ -16,13 +22,13 @@ class Wort:
     ende: float
 
 
-def transkribieren(pfad: Path) -> list[Wort]:
-    global _modell
-    if _modell is None:
+def transkribieren(pfad: Path, modell: str | None = None) -> list[Wort]:
+    name = modell or os.environ.get("WHISPER_MODELL") or "medium"
+    if name not in _modelle:
         from faster_whisper import WhisperModel
 
-        _modell = WhisperModel("small", device="cpu", compute_type="int8")
-    segmente, _ = _modell.transcribe(
+        _modelle[name] = WhisperModel(name, device="cpu", compute_type="int8")
+    segmente, _ = _modelle[name].transcribe(
         str(pfad), language="de", word_timestamps=True, vad_filter=True
     )
     return [
@@ -44,16 +50,23 @@ def _zeit(sekunden: float) -> str:
 def _bereinigt(woerter: list[Wort]) -> list[Wort]:
     ergebnis = []
     for w in woerter:
-        text = _SONDERZEICHEN.sub("", w.text).strip().upper()
+        text = _SONDERZEICHEN.sub("", w.text).strip()
         if text:
             ergebnis.append(Wort(text, w.start, w.ende))
     return ergebnis
 
 
 def ass_text(
-    woerter: list[Wort], max_woerter: int = 3, y_mitte: int = 1330
+    woerter: list[Wort],
+    max_woerter: int = 3,
+    y_mitte: int = 960,
+    versatz: float = 0.0,
 ) -> str | None:
-    woerter = _bereinigt(woerter)
+    woerter = [
+        Wort(w.text, w.start - versatz, w.ende - versatz)
+        for w in _bereinigt(woerter)
+        if w.ende - versatz >= 0
+    ]
     if not woerter:
         return None
     gruppen: list[list[Wort]] = []
@@ -77,9 +90,8 @@ def ass_text(
         "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
         "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Clip,Montserrat ExtraBold,80,&H00FFFFFF,&H00FFFFFF,"
-        "&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,6,0,5,10,10,10,1\n"
-        "\n"
+        + UNTERTITEL_STIL
+        + "\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, "
         "Effect, Text\n"
