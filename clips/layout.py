@@ -18,16 +18,22 @@ class Layout:
 
     art: str
     gesichter: tuple[Box, ...]
+    # Senkrechte Spannen (y oben, y unten, Quellpixel) je Gesicht, gleiche Reihenfolge.
+    spannen: tuple[tuple[int, int], ...] = ()
 
 
-def _einzeln(box: Box, breite: int, hoehe: int) -> Layout:
+def _einzeln(gruppe: Gruppe, breite: int, hoehe: int) -> Layout:
+    box = gruppe.box
+    if gruppe.anteil < 0.6:
+        return Layout("breit", ())
+    spannen = (gruppe.senkrecht,)
     cx, cy = box.mitte
     if box.h < 0.25 * hoehe and (
         cx < 0.30 * breite or cx > 0.70 * breite or cy < 0.30 * hoehe or cy > 0.70 * hoehe
     ):
-        return Layout("facecam", (box,))
+        return Layout("facecam", (box,), spannen)
     if box.h >= 0.12 * hoehe:
-        return Layout("eine", (box,))
+        return Layout("eine", (box,), spannen)
     return Layout("breit", ())
 
 
@@ -44,13 +50,13 @@ def einordnen(gruppen: list[Gruppe], breite: int, hoehe: int) -> Layout:
             and kleiner >= groesser / 2
             and abs(a.box.mitte[0] - b.box.mitte[0]) >= 0.25 * breite
         ):
-            oben, unten = sorted((a.box, b.box), key=lambda box: box.mitte[0])
-            return Layout("zwei", (oben, unten))
+            oben, unten = sorted((a, b), key=lambda gr: gr.box.mitte[0])
+            return Layout("zwei", (oben.box, unten.box), (oben.senkrecht, unten.senkrecht))
         starker, schwacher = sorted(gruppen, key=lambda gr: gr.anteil, reverse=True)
         if schwacher.anteil >= 0.6:
             return Layout("breit", ())
-        return _einzeln(starker.box, breite, hoehe)
-    return _einzeln(gruppen[0].box, breite, hoehe)
+        return _einzeln(starker, breite, hoehe)
+    return _einzeln(gruppen[0], breite, hoehe)
 
 
 def _fenster(
@@ -79,12 +85,32 @@ def _ueberlappt(a: Box, b: Box) -> bool:
     return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
 
 
+def _mit_spanne(fenster: Box, spanne: tuple[int, int] | None, hoehe: int) -> Box:
+    """Schiebt das Fenster senkrecht so wenig wie noetig, dass die Spanne ganz drin liegt.
+    Passt sie nicht hinein, sitzt das Fenster mittig auf der Spanne."""
+    if spanne is None:
+        return fenster
+    s0, s1 = spanne
+    if s1 - s0 <= fenster.h:
+        y = min(max(fenster.y, s1 - fenster.h), s0)
+    else:
+        y = int(round((s0 + s1) / 2 - fenster.h / 2))
+    y = min(max(y, 0), hoehe - fenster.h)
+    return Box(fenster.x, y, fenster.w, fenster.h)
+
+
+def _spanne_von(layout: Layout, index: int) -> tuple[int, int] | None:
+    return layout.spannen[index] if index < len(layout.spannen) else None
+
+
 def ausschnitte(layout: Layout, breite: int, hoehe: int) -> list[Box]:
     """Quellausschnitte in Ausgabereihenfolge (oben, unten); breit hat keine."""
     if layout.art == "facecam":
         gesicht = layout.gesichter[0]
         cx, cy = gesicht.mitte
-        oben = _fenster(3.0 * gesicht.h, HALB, breite, hoehe, cx, cy)
+        oben = _mit_spanne(
+            _fenster(3.0 * gesicht.h, HALB, breite, hoehe, cx, cy), _spanne_von(layout, 0), hoehe
+        )
         unten = _fenster(0.65 * hoehe, HALB, breite, hoehe, breite / 2, hoehe / 2)
         if _ueberlappt(oben, unten):
             if cx >= breite / 2:
@@ -95,11 +121,37 @@ def ausschnitte(layout: Layout, breite: int, hoehe: int) -> list[Box]:
         return [oben, unten]
     if layout.art == "zwei":
         return [
-            _fenster(4.0 * g.h, HALB, breite, hoehe, g.mitte[0], g.mitte[1], 0.4)
-            for g in layout.gesichter
+            _mit_spanne(
+                _fenster(4.0 * g.h, HALB, breite, hoehe, g.mitte[0], g.mitte[1], 0.4),
+                _spanne_von(layout, i), hoehe,
+            )
+            for i, g in enumerate(layout.gesichter)
         ]
     if layout.art == "eine":
         gesicht = layout.gesichter[0]
         cx, _ = gesicht.mitte
-        return [_fenster(hoehe, VOLL, breite, hoehe, cx, hoehe / 2)]
+        fenster = _fenster(hoehe, VOLL, breite, hoehe, cx, hoehe / 2)
+        return [_mit_spanne(fenster, _spanne_von(layout, 0), hoehe)]
+    return []
+
+
+def _bereich(gesicht: Box, k: Box, versatz: int, hoehe_aus: int) -> tuple[int, int]:
+    s = hoehe_aus / k.h
+    y0 = versatz + (gesicht.y - k.y) * s
+    y1 = versatz + (gesicht.y + gesicht.h - k.y) * s
+    return int(round(y0 - 0.35 * gesicht.h * s)), int(round(y1 + 0.2 * gesicht.h * s))
+
+
+def gesichtsbereiche(layout: Layout, ausschnitte: list[Box]) -> list[tuple[int, int]]:
+    """y-Bereiche der Gesichter im Ausgabebild 1080x1920, oben um 0.35 und unten um 0.2
+    Gesichtshoehe erweitert. Bei breit und ohne Ausschnitte leer."""
+    if layout.art == "eine" and ausschnitte:
+        return [_bereich(layout.gesichter[0], ausschnitte[0], 0, VOLL[1])]
+    if layout.art == "facecam" and ausschnitte:
+        return [_bereich(layout.gesichter[0], ausschnitte[0], 0, HALB[1])]
+    if layout.art == "zwei" and len(ausschnitte) == len(layout.gesichter):
+        return [
+            _bereich(g, k, i * HALB[1], HALB[1])
+            for i, (g, k) in enumerate(zip(layout.gesichter, ausschnitte))
+        ]
     return []

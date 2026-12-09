@@ -168,3 +168,53 @@ def test_ueberschrift_loggt_keinen_text(caplog):
         assert ueberschrift("o7", "", "Trymacs", ["a"], GEHEIM) is None
     assert GEHEIM not in caplog.text
     assert "kaputt" not in caplog.text
+
+
+@responses.activate
+def test_ueberschrift_ein_oder_fuenf_woerter_ungueltig():
+    responses.add(responses.POST, URL, json=_ueb("Kroko"))
+    responses.add(responses.POST, URL, json=_ueb("Das ist ein langer Satz"))
+    responses.add(responses.POST, URL, json=_ueb("Kroko Grund"))
+    assert ueberschrift("o7", "", "Trymacs", ["a", "b", "c"], GEHEIM) == "Kroko Grund"
+    assert len(responses.calls) == 3
+
+
+class _Uhr:
+    def __init__(self, schritt):
+        self.t = 0.0
+        self.schritt = schritt
+
+    def __call__(self):
+        jetzt = self.t
+        self.t += self.schritt
+        return jetzt
+
+
+class _Sitzung:
+    def __init__(self):
+        self.timeouts = []
+
+    def post(self, url, headers, json, timeout):
+        self.timeouts.append(timeout)
+
+        class Antwort:
+            status_code = 429
+
+        return Antwort()
+
+
+def test_ueberschrift_frist_stoppt_weitere_modelle():
+    # jede Uhrablesung vergeht 30 s: nach Ablauf der 45 s wird kein weiteres Modell gefragt
+    sitzung = _Sitzung()
+    erg = ueberschrift("Flugschule mit Trymacs", "", "Trymacs", ["a", "b", "c", "d"], GEHEIM,
+                       session=sitzung, uhr=_Uhr(30.0))
+    assert erg == "Flugschule mit Trymacs"
+    assert len(sitzung.timeouts) == 1 and sitzung.timeouts[0] == 15.0
+
+
+def test_ueberschrift_timeout_je_anfrage_hoechstens_zeitlimit():
+    sitzung = _Sitzung()
+    ueberschrift("o7", "", "Trymacs", ["a", "b"], GEHEIM, session=sitzung, uhr=_Uhr(0.0))
+    from clips.sprachmodell import UEBERSCHRIFT_FRIST_S, ZEITLIMIT_S
+
+    assert sitzung.timeouts == [min(ZEITLIMIT_S, UEBERSCHRIFT_FRIST_S)] * 2

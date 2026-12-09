@@ -3,6 +3,7 @@
 import json
 import logging
 import re
+import time
 
 import requests
 
@@ -13,6 +14,7 @@ log = logging.getLogger(__name__)
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 ZEITLIMIT_S = 60
+UEBERSCHRIFT_FRIST_S = 45
 
 KATEGORIEN: dict[str, str] = {
     "rage": "ausrasten, schreien, wütend",
@@ -65,13 +67,15 @@ def _anfrage(modell: str, clips: list[dict], schluessel: str, http) -> dict | No
     return _anfrage_prompt(modell, _prompt(clips), schluessel, http)
 
 
-def _anfrage_prompt(modell: str, prompt: str, schluessel: str, http) -> dict | None:
+def _anfrage_prompt(
+    modell: str, prompt: str, schluessel: str, http, timeout: float = ZEITLIMIT_S
+) -> dict | None:
     try:
         antwort = http.post(
             URL,
             headers={"Authorization": f"Bearer {schluessel}"},
             json={"model": modell, "messages": [{"role": "user", "content": prompt}]},
-            timeout=ZEITLIMIT_S,
+            timeout=timeout,
         )
         if antwort.status_code != 200:
             log.warning("Modell %s: HTTP %s", modell, antwort.status_code)
@@ -157,7 +161,7 @@ def _ueberschrift_pruefen(roh: dict | None, titel: str) -> str | None:
         sauber == "Moment"
         or "…" in sauber
         or len(sauber) > 32
-        or not 1 <= len(sauber.split()) <= 5
+        or not 2 <= len(sauber.split()) <= 4
         or sauber.lower() == titel.strip().lower()
     ):
         return None
@@ -165,14 +169,21 @@ def _ueberschrift_pruefen(roh: dict | None, titel: str) -> str | None:
 
 
 def ueberschrift(
-    titel: str, text: str, name: str, modelle: list[str], schluessel: str | None, session=None
+    titel: str, text: str, name: str, modelle: list[str], schluessel: str | None, session=None,
+    uhr=time.monotonic,
 ) -> str | None:
-    """Ueberschrift fuer einen Einzelclip: erste gueltige Modellantwort, sonst der Titel-Rueckfall."""
+    """Ueberschrift fuer einen Einzelclip: erste gueltige Modellantwort, sonst der Titel-Rueckfall.
+    Alle Anfragen zusammen dauern hoechstens UEBERSCHRIFT_FRIST_S; danach sofort der Rueckfall."""
     if schluessel:
         http = session or requests
         prompt = _ueberschrift_prompt(titel, text, name)
+        ende = uhr() + UEBERSCHRIFT_FRIST_S
         for modell in modelle:
-            gueltig = _ueberschrift_pruefen(_anfrage_prompt(modell, prompt, schluessel, http), titel)
+            rest = ende - uhr()
+            if rest <= 0:
+                break
+            roh = _anfrage_prompt(modell, prompt, schluessel, http, min(ZEITLIMIT_S, rest))
+            gueltig = _ueberschrift_pruefen(roh, titel)
             if gueltig:
                 return gueltig
     return ueberschrift_rueckfall(titel)

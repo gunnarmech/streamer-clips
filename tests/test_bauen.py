@@ -59,9 +59,9 @@ def stuetzen(monkeypatch, tmp_path):
     monkeypatch.setattr(bauen, "ueberschrift_modell", fake_ueberschrift)
 
     def fake_rendern(quelle, ziel, titel, ass_pfad, ffmpeg="ffmpeg", art="breit",
-                     ausschnitte=None, ueberschrift=None):
+                     ausschnitte=None, ueberschrift=None, meiden=None):
         z["aufrufe"].append({"art": art, "ausschnitte": ausschnitte, "ass_pfad": ass_pfad,
-                             "ueberschrift": ueberschrift})
+                             "ueberschrift": ueberschrift, "meiden": meiden})
         if z["render_fehler"] and art != "breit":
             raise RuntimeError("ffmpeg")
 
@@ -90,6 +90,35 @@ def test_bauen_whisper_fehler(stuetzen, monkeypatch, tmp_path):
     assert stuetzen["ueberschrift_text"] == ""
 
 
+def test_bauen_whisper_fehler_meldet_typ_auf_stderr(stuetzen, monkeypatch, tmp_path, capsys):
+    def kaputt(p):
+        raise ValueError("geheimer Inhalt")
+
+    monkeypatch.setattr(bauen, "transkribieren", kaputt)
+    bauen.bauen(CLIP, tmp_path)
+    err = capsys.readouterr().err
+    assert "Whisper fehlgeschlagen: ValueError" in err
+    assert "geheimer Inhalt" not in err
+
+
+def test_bauen_ueberschrift_fehler_meldet_typ(stuetzen, monkeypatch, tmp_path, capsys):
+    def kaputt(*a):
+        raise KeyError("x")
+
+    monkeypatch.setattr(bauen, "ueberschrift_modell", kaputt)
+    bauen.bauen(CLIP, tmp_path)
+    assert "Ueberschrift fehlgeschlagen: KeyError" in capsys.readouterr().err
+
+
+def test_bauen_reicht_gesichtsbereiche_durch(stuetzen, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        bauen.erkennung, "finden", lambda p: ([Gruppe(Box(860, 300, 260, 260), 1.0)], 1920, 1080)
+    )
+    bauen.bauen(CLIP, tmp_path)
+    meiden = stuetzen["aufrufe"][-1]["meiden"]
+    assert len(meiden) == 1 and meiden[0][0] < meiden[0][1]
+
+
 def test_bauen_erkennung_leer_breit(stuetzen, tmp_path):
     g = bauen.bauen(CLIP, tmp_path)
     assert g.layout == "breit"
@@ -113,7 +142,17 @@ def test_bauen_render_fehler_faellt_auf_breit(stuetzen, monkeypatch, tmp_path):
     g = bauen.bauen(CLIP, tmp_path)
     assert [a["art"] for a in stuetzen["aufrufe"]] == ["facecam", "breit"]
     assert stuetzen["aufrufe"][-1]["ausschnitte"] is None
+    assert not stuetzen["aufrufe"][-1]["meiden"]
     assert g.layout == "breit"
+
+
+def test_bauen_render_fehler_meldet_typ(stuetzen, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(
+        bauen.erkennung, "finden", lambda p: ([Gruppe(Box(1600, 750, 140, 140), 1.0)], 1920, 1080)
+    )
+    stuetzen["render_fehler"] = True
+    bauen.bauen(CLIP, tmp_path)
+    assert "Layout-Render fehlgeschlagen, breit: RuntimeError" in capsys.readouterr().err
 
 
 def test_bauen_untertitel_wenn_einblenden(stuetzen, monkeypatch, tmp_path):

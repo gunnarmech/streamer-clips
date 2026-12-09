@@ -193,6 +193,52 @@ def test_layout_graph_mit_untertitel(tmp_path):
     assert gr.index("drawtext") < gr.index("subtitles=") and gr.endswith("[out]")
 
 
+def _block(art, zeilen, tmp_path, meiden=None):
+    """Obere und untere Kante des Ueberschriftblocks aus den drawtext-Stufen."""
+    from clips.schnitt import ZEILENABSTAND, _ueberschrift_drawtexts
+
+    stufen = _ueberschrift_drawtexts(art, zeilen, FONTS, tmp_path, meiden)
+    ys = [int(re.search(r":y=(-?\d+)$", st).group(1)) for st in stufen]
+    gr = [int(re.search(r"fontsize=(\d+)", st).group(1)) for st in stufen]
+    oben = ys[0] - (gr[0] * ZEILENABSTAND - gr[0]) / 2
+    return oben, oben + sum(g * ZEILENABSTAND for g in gr)
+
+
+def test_ueberschrift_ohne_meiden_um_960(tmp_path):
+    oben, unten = _block("eine", ["Kroko Grund"], tmp_path)
+    assert abs((oben + unten) / 2 - 960) <= 1
+    oben, unten = _block("eine", ["Kroko Grund"], tmp_path, [(100, 400)])
+    assert abs((oben + unten) / 2 - 960) <= 1
+
+
+def test_ueberschrift_breit_unterkante_630(tmp_path):
+    _, unten = _block("breit", ["Kroko Grund"], tmp_path, [(800, 1100)])
+    assert abs(unten - 630) <= 1
+
+
+def test_ueberschrift_unter_gesicht(tmp_path):
+    oben, unten = _block("eine", ["Kroko Grund"], tmp_path, [(700, 1000)])
+    assert abs(oben - 1040) <= 1 and unten <= 1450
+
+
+def test_ueberschrift_ueber_gesicht_wenn_unten_kein_platz(tmp_path):
+    oben, unten = _block("eine", ["Kroko Grund"], tmp_path, [(800, 1380)])
+    assert abs(unten - (800 - 40)) <= 1 and oben >= 250
+
+
+def test_ueberschrift_groessere_luecke_begrenzt(tmp_path):
+    # Gesicht fast ueber die ganze Zone: Block bleibt innerhalb 250 bis 1450
+    oben, unten = _block("eine", ["Kroko Grund"], tmp_path, [(300, 1300)])
+    assert oben >= 250 - 1 and unten <= 1450 + 1
+
+
+def test_layout_graph_reicht_meiden_durch(tmp_path):
+    gr = filtergraph_layout("eine", [Box(600, 0, 608, 1080)], ["Kroko Grund"], None, FONTS,
+                            tmp_path, [(700, 1000)])
+    y = int(re.search(r":y=(\d+)", gr).group(1))
+    assert y >= 1040
+
+
 @pytest.mark.skipif(ffmpeg_pfad() is None, reason="kein ffmpeg")
 def test_layout_render_echt(tmp_path):
     ff = ffmpeg_pfad()

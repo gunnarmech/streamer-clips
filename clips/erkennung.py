@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import statistics
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,30 @@ class Gruppe:
 
     box: Box
     anteil: float
+    # y oben und y unten in Quellpixeln (10. Perzentil der Oberkanten bis 90. Perzentil der
+    # Unterkanten); None heisst box.y bis box.y + box.h.
+    spanne: tuple[int, int] | None = None
+
+    @property
+    def senkrecht(self) -> tuple[int, int]:
+        """Die senkrechte Spanne, auch ohne gemessene Spanne."""
+        return self.spanne if self.spanne is not None else (self.box.y, self.box.y + self.box.h)
+
+
+def _perzentil(werte: list[int], p: float) -> int:
+    ordnung = sorted(werte)
+    return ordnung[int(round(p * (len(ordnung) - 1)))]
+
+
+def _spanne(box: Box, alle: list[Box]) -> tuple[int, int]:
+    """Senkrechte Spanne einer Gruppe. Boxen aller Bilder, deren Mittelpunkt waagerecht zur
+    Gruppe passt (innerhalb einer Gruppenhoehe), zaehlen mit, auch wenn sie senkrecht
+    verschoben sind (Streamer steht auf)."""
+    cx = box.mitte[0]
+    passend = [b for b in alle if abs(b.mitte[0] - cx) <= 1.0 * box.h]
+    oben = _perzentil([b.y for b in passend], 0.1)
+    unten = _perzentil([b.y + b.h for b in passend], 0.9)
+    return min(oben, box.y), max(unten, box.y + box.h)
 
 
 def gruppen(
@@ -31,6 +56,7 @@ def gruppen(
     if not boxen:
         return []
     ergebnis: list[Gruppe] = []
+    alle = [b for bild in boxen for b in bild]
     for gruppe in gruppieren(boxen):
         anteil = len({i for i, _ in gruppe}) / len(boxen)
         if anteil < min_anteil:
@@ -38,7 +64,7 @@ def gruppen(
         if statistics.median(b.h for _, b in gruppe) < min_groesse * hoehe:
             continue
         box = Box(*(int(round(statistics.median(getattr(b, f) for _, b in gruppe))) for f in ("x", "y", "w", "h")))
-        ergebnis.append(Gruppe(box, anteil))
+        ergebnis.append(Gruppe(box, anteil, _spanne(box, alle)))
     ergebnis.sort(key=lambda g: g.anteil, reverse=True)
     return ergebnis
 
@@ -60,7 +86,7 @@ def erkennen(pfad: Path, takt: float = 0.5) -> tuple[list[list[Box]], int, int]:
         for frame in container.decode(strom):
             if frame.time is None or frame.time < naechster:
                 continue
-            naechster += takt
+            naechster = frame.time + takt
             bild = frame.to_ndarray(format="bgr24")
             if faktor < 1.0:
                 bild = cv2.resize(bild, (dw, dh), interpolation=cv2.INTER_AREA)
@@ -82,5 +108,6 @@ def finden(pfad: Path) -> tuple[list[Gruppe], int, int]:
     try:
         boxen, breite, hoehe = erkennen(pfad)
         return gruppen(boxen, breite, hoehe), breite, hoehe
-    except Exception:
+    except Exception as fehler:
+        print(f"Erkennung fehlgeschlagen: {type(fehler).__name__}", file=sys.stderr)
         return [], 0, 0

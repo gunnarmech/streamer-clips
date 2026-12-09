@@ -38,3 +38,14 @@ def test_erkennen_leeres_video(tmp_path):
     )
     boxen, b, h = erkennen(video)
     assert (b, h) == (1280, 720) and len(boxen) >= 3 and all(bild == [] for bild in boxen)
+
+
+def test_finden_fehler_meldet_typ_auf_stderr(tmp_path, capsys):
+    finden(tmp_path / "fehlt.mp4")
+    assert "Erkennung fehlgeschlagen:" in capsys.readouterr().err
+
+
+def test_gruppen_spanne_aus_perzentilen():
+    bilder = [[Box(400, 300, 160, 160)]] * 7 + [[Box(400, 80, 160, 160)]] * 3
+    (gr,) = gruppen(bilder, 1920, 1080)
+    assert gr.spanne == (80, 460)

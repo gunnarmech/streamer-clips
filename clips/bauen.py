@@ -14,6 +14,11 @@ from clips.untertitel import ass_text, einblenden, transkribieren
 UNTERTITEL_Y = 1390
 
 
+def _melden(text: str, fehler: Exception) -> None:
+    """Eine Zeile auf stderr, nur der Fehlertyp, nie Inhalte oder Schluessel."""
+    print(f"{text}: {type(fehler).__name__}", file=sys.stderr)
+
+
 class DownloadFehler(RuntimeError):
     pass
 
@@ -57,7 +62,8 @@ def bauen(
     quelle = laden(clip, ordner)
     try:
         woerter = transkribieren(quelle)
-    except Exception:
+    except Exception as fehler:
+        _melden("Whisper fehlgeschlagen", fehler)
         woerter = []
     gruppen, breite, hoehe = erkennung.finden(quelle)
     einordnung = layout_modul.einordnen(gruppen, breite, hoehe)
@@ -65,10 +71,12 @@ def bauen(
     text = " ".join(w.text.strip() for w in woerter).strip()
     try:
         titelzeile = ueberschrift_modell(clip.title, text, name, modelle or [], schluessel)
-    except Exception:
+    except Exception as fehler:
+        _melden("Ueberschrift fehlgeschlagen", fehler)
         titelzeile = ueberschrift_rueckfall(clip.title)
     ass = None
-    # Unter dem Clipband (656 bis 1264) im unscharfen Rand, damit nichts verdeckt wird.
+    # Untertitel bei y=1390: bei breit im unscharfen Rand unter dem Clipband (656 bis 1264),
+    # in den Layouts im unteren Bildbereich ueber dem Inhalt.
     ass_inhalt = ass_text(woerter, y_mitte=UNTERTITEL_Y) if einblenden() else None
     if ass_inhalt is not None:
         ass = ordner / f"{clip.id}.ass"
@@ -77,10 +85,14 @@ def bauen(
     art = einordnung.art
     # Kein Twitch-Titel im Bild: Twitch-Titel sind oft nichtssagend ("o7").
     try:
-        rendern(quelle, ziel, None, ass, art=art, ausschnitte=boxen, ueberschrift=titelzeile)
-    except Exception:
+        rendern(
+            quelle, ziel, None, ass, art=art, ausschnitte=boxen, ueberschrift=titelzeile,
+            meiden=layout_modul.gesichtsbereiche(einordnung, boxen),
+        )
+    except Exception as fehler:
         if art == "breit":
             raise
+        _melden("Layout-Render fehlgeschlagen, breit", fehler)
         art = "breit"
         rendern(quelle, ziel, None, ass, art="breit", ausschnitte=None, ueberschrift=titelzeile)
     return Gebaut(ziel, art, titelzeile)

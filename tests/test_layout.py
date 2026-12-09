@@ -2,7 +2,8 @@ import pytest
 
 from clips.erkennung import Gruppe
 from clips.gesicht import Box
-from clips.layout import Layout, ausschnitte, einordnen
+from clips.erkennung import gruppen
+from clips.layout import Layout, ausschnitte, einordnen, gesichtsbereiche
 
 
 def g(x, y, w, h, anteil=1.0):
@@ -97,6 +98,76 @@ def test_spielfigur_gesicht_ist_kein_zweites_gesicht():
     assert einordnen(gruppen, 1920, 1080).art == "facecam"
 
 
-def test_grosses_gesicht_ausserhalb_der_ecke_bleibt_eine():
+def test_grosses_gesicht_zu_gross_fuer_facecam_bleibt_eine():
     # Booster-Clip: Gesicht 0.267 gross, soll nicht als Facecam gelten
     assert einordnen([g(1500, 450, 290, 288)], 1920, 1080).art == "eine"
+
+
+def test_zeitweise_sichtbares_gesicht_gibt_breit():
+    # Codex-Fall: 4 von 10 Bildern ein grosses Gesicht, 3 Bilder anderswo, 3 ohne Gesicht
+    bilder = ([[Box(860, 300, 260, 260)]] * 4 + [[Box(200, 300, 260, 260)]] * 3 + [[]] * 3)
+    gr = gruppen(bilder, 1920, 1080)
+    assert [x.anteil for x in gr] == [0.4]
+    assert einordnen(gr, 1920, 1080).art == "breit"
+
+
+def test_facecam_unter_schwelle_gibt_breit():
+    assert einordnen([g(1600, 750, 140, 140, 0.59)], 1920, 1080).art == "breit"
+    assert einordnen([g(1600, 750, 140, 140, 0.6)], 1920, 1080).art == "facecam"
+
+
+def test_aufstehen_bleibt_in_der_spanne():
+    # Person sitzt bei y=300, steht in 30 Prozent der Bilder auf (y=80)
+    bilder = [[Box(860, 300, 260, 260)]] * 7 + [[Box(860, 80, 260, 260)]] * 3
+    gr = gruppen(bilder, 1920, 1080)
+    assert gr[0].spanne == (80, 560)
+    l = einordnen(gr, 1920, 1080)
+    assert l.art == "eine" and l.spannen == ((80, 560),)
+    (a,) = ausschnitte(l, 1920, 1080)
+    assert a.y <= 80 and a.y + a.h >= 1080
+
+
+def test_aufstehen_facecam_fenster_schiebt_nach_oben():
+    spanne = (300, 700)
+    l = Layout("facecam", (Box(1500, 500, 150, 150),), (spanne,))
+    o, _ = ausschnitte(l, 1920, 1080)
+    assert o.y <= 300 and o.y + o.h >= 700
+
+
+def test_spanne_zu_gross_mittig_auf_spanne():
+    l = Layout("zwei", (Box(300, 300, 150, 150), Box(1300, 300, 150, 150)), ((0, 1000), (300, 450)))
+    o, u = ausschnitte(l, 1920, 1080)
+    assert o.y == 200 and o.h == 600
+    assert u.y <= 300 and u.y + u.h >= 450
+
+
+def test_gruppe_ohne_spanne_nimmt_box():
+    assert g(0, 10, 5, 20).senkrecht == (10, 30)
+
+
+def test_gesichtsbereiche_eine():
+    l = einordnen([g(860, 540, 260, 260)], 1920, 1080)
+    (k,) = ausschnitte(l, 1920, 1080)
+    (bereich,) = gesichtsbereiche(l, [k])
+    s = 1920 / k.h
+    assert bereich == (round((540 - 0.35 * 260) * s), round((800 + 0.2 * 260) * s))
+    assert bereich[0] < 960 < bereich[1]  # schneidet die Mitte des Bildes
+
+
+def test_gesichtsbereiche_zwei_je_haelfte():
+    l = Layout("zwei", (Box(300, 300, 150, 150), Box(1300, 300, 150, 150)))
+    boxen = ausschnitte(l, 1920, 1080)
+    oben, unten = gesichtsbereiche(l, boxen)
+    assert 0 <= oben[0] < oben[1] <= 960
+    assert 960 <= unten[0] < unten[1] <= 1920
+
+
+def test_gesichtsbereiche_facecam_nur_oben():
+    l = Layout("facecam", (Box(1500, 500, 150, 150),))
+    boxen = ausschnitte(l, 1920, 1080)
+    (bereich,) = gesichtsbereiche(l, boxen)
+    assert bereich[1] <= 960
+
+
+def test_gesichtsbereiche_breit_leer():
+    assert gesichtsbereiche(Layout("breit", ()), []) == []

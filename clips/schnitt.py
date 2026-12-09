@@ -16,6 +16,8 @@ CRF_KLEIN = 26
 UEBERSCHRIFT_MITTE = 960
 UEBERSCHRIFT_BREIT_UNTEN = 630
 ZEILENABSTAND = 1.15
+UEBERSCHRIFT_ABSTAND = 40
+UEBERSCHRIFT_GRENZEN = (250, 1450)
 
 
 def _lesbar(text: str) -> str:
@@ -126,11 +128,40 @@ def _lauf(cmd: list[str]) -> None:
         raise RuntimeError(f"ffmpeg fehlgeschlagen: {ergebnis.stderr[-800:]}")
 
 
+def _oben_ohne_gesicht(gesamt: float, meiden: list[tuple[int, int]]) -> float:
+    """Obere Blockkante: um UEBERSCHRIFT_MITTE, wenn der Block mit Abstand keinen Bereich
+    schneidet; sonst unter, dann ueber dem Gesicht, sonst in der groesseren Luecke."""
+    abstand = UEBERSCHRIFT_ABSTAND
+    grenze_oben, grenze_unten = UEBERSCHRIFT_GRENZEN
+
+    def treffer(oben: float) -> list[tuple[int, int]]:
+        return [b for b in meiden if oben - abstand < b[1] and oben + gesamt + abstand > b[0]]
+
+    mitte = UEBERSCHRIFT_MITTE - gesamt / 2
+    hindernisse = treffer(mitte)
+    if not hindernisse:
+        return mitte
+    y0 = min(b[0] for b in hindernisse)
+    y1 = max(b[1] for b in hindernisse)
+    unter = y1 + abstand
+    if unter + gesamt <= grenze_unten and not treffer(unter):
+        return unter
+    ueber = y0 - abstand - gesamt
+    if ueber >= grenze_oben and not treffer(ueber):
+        return ueber
+    luecke_unten = grenze_unten - unter
+    luecke_oben = (y0 - abstand) - grenze_oben
+    if luecke_unten >= luecke_oben:
+        return min(unter, grenze_unten - gesamt)
+    return max(ueber, grenze_oben)
+
+
 def _ueberschrift_drawtexts(
-    art: str, zeilen: list[str], fonts_dir: Path, textdir: Path
+    art: str, zeilen: list[str], fonts_dir: Path, textdir: Path,
+    meiden: list[tuple[int, int]] | None = None,
 ) -> list[str]:
-    """Drawtext-Stufen der Ueberschrift; Block um UEBERSCHRIFT_MITTE zentriert, bei breit
-    mit Unterkante bei UEBERSCHRIFT_BREIT_UNTEN."""
+    """Drawtext-Stufen der Ueberschrift; Block um UEBERSCHRIFT_MITTE zentriert (weicht den
+    y-Bereichen in meiden aus), bei breit mit Unterkante bei UEBERSCHRIFT_BREIT_UNTEN."""
     if not zeilen:
         return []
     angepasst = [passende_groesse(z, fonts_dir) for z in zeilen]
@@ -139,7 +170,7 @@ def _ueberschrift_drawtexts(
     if art == "breit":
         oben = UEBERSCHRIFT_BREIT_UNTEN - gesamt
     else:
-        oben = UEBERSCHRIFT_MITTE - gesamt / 2
+        oben = _oben_ohne_gesicht(gesamt, meiden or [])
     schrift = _pfad(fonts_dir / SCHRIFTDATEI)
     stufen = []
     for i, ((zeile, groesse), hoehe) in enumerate(zip(angepasst, hoehen)):
@@ -162,6 +193,7 @@ def filtergraph_layout(
     ass_pfad: Path | None,
     fonts_dir: Path,
     textdir: Path,
+    meiden: list[tuple[int, int]] | None = None,
 ) -> str:
     """Filtergraph je Layout (Ausgabe [out]); breit ist der unscharfe Hintergrund."""
     if art in ("facecam", "zwei"):
@@ -184,7 +216,7 @@ def filtergraph_layout(
         )
     else:
         raise ValueError(f"unbekannte Art: {art}")
-    stufen = _ueberschrift_drawtexts(art, zeilen, fonts_dir, textdir)
+    stufen = _ueberschrift_drawtexts(art, zeilen, fonts_dir, textdir, meiden)
     if ass_pfad is not None:
         stufen.append(f"subtitles={_pfad(ass_pfad)}:fontsdir={_pfad(fonts_dir)}")
     if stufen:
@@ -201,6 +233,7 @@ def rendern(
     art: str = "breit",
     ausschnitte: list[Box] | None = None,
     ueberschrift: str | None = None,
+    meiden: list[tuple[int, int]] | None = None,
 ) -> None:
     """Rendert unter MAX_BYTES; ist das Ergebnis zu gross, einmal mit crf 26 neu.
     Ohne titel (None oder leer) kommt kein Titel ins Bild. Mit ueberschrift oder
@@ -210,7 +243,7 @@ def rendern(
         if ueberschrift is not None or art != "breit":
             zeilen = titel_zeilen(ueberschrift) if ueberschrift else []
             graph = filtergraph_layout(
-                art, ausschnitte or [], zeilen, ass_pfad, fonts_dir, Path(tmp)
+                art, ausschnitte or [], zeilen, ass_pfad, fonts_dir, Path(tmp), meiden
             )
         else:
             graph = filtergraph(

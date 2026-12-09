@@ -5,6 +5,7 @@ Fuer die Sprachmodell-Ueberschrift OPENROUTER_API_KEY in der Umgebung setzen.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -49,6 +50,15 @@ def _zeitnehmen(modul, name: str, zeiten: dict, schluessel: str):
     setattr(modul, name, umhuellt)
 
 
+def _dauer(ffmpeg_ausgabe: str) -> float:
+    """Dauer in Sekunden aus der ffmpeg-Zeile "Duration: h:m:s,"; 0.0, wenn sie fehlt."""
+    treffer = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", ffmpeg_ausgabe)
+    if not treffer:
+        return 0.0
+    stunden, minuten, sekunden = treffer.groups()
+    return int(stunden) * 3600 + int(minuten) * 60 + float(sekunden)
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print(__doc__)
@@ -74,10 +84,11 @@ def main(argv: list[str]) -> int:
             video_id=None, vod_offset=None, thumbnail_url="",
         )
         gebaut = bauen.bauen(clip, ordner, modelle=modelle, schluessel=schluessel)
-        dauer = float(subprocess.run(
+        info = subprocess.run(
             [ffmpeg, "-i", str(gebaut.pfad)], capture_output=True, text=True,
             encoding="utf-8", errors="replace",
-        ).stderr.split("Duration: ")[1].split(",")[0].split(":")[-1])
+        ).stderr
+        dauer = _dauer(info)
         png = ordner / f"{clip_id}.png"
         subprocess.run(
             [ffmpeg, "-y", "-ss", f"{dauer / 2:.2f}", "-i", str(gebaut.pfad),
