@@ -290,3 +290,25 @@ def test_status_rendern_wird_nicht_vorab_gesichert():
     import inspect
 
     assert "sichern" not in inspect.signature(lauf).parameters
+
+
+def test_clip_schon_in_anderem_ranking_kein_render(tmp_path):
+    for status in ("fertig", "rendern"):
+        s = Spuren()
+        z = zustand()
+        z.rankings["r0"] = {**ranking_dict(status), "plaetze": [kandidat(3)], "ersatz": []}
+        z = s.lauf(z, tmp_path)
+        assert s.render_aufrufe == 0 and s.uploads == [] and s.meldungen == []
+        assert z.rankings["r1"]["status"] == "vorgeschlagen"
+        assert len(z.rankings["r1"]["plaetze"]) == 5 and len(z.rankings["r1"]["ersatz"]) == 2
+        assert len(s.hinweise) == 1 and "Clip schon in Ranking r0" in s.hinweise[0][1]
+        assert "r-r1" not in z.clips
+
+
+def test_andere_rankings_ohne_ueberschneidung_oder_nicht_gerendert_stoeren_nicht(tmp_path):
+    s = Spuren()
+    z = zustand()
+    z.rankings["r0"] = {**ranking_dict("fertig"), "plaetze": [kandidat(40)], "ersatz": []}
+    z.rankings["r9"] = {**ranking_dict("vorgeschlagen")}  # nur vorgeschlagen: zaehlt nicht
+    z = s.lauf(z, tmp_path)
+    assert z.rankings["r1"]["status"] == "fertig" and s.hinweise == []

@@ -382,3 +382,37 @@ test("rendern-ranking-fehlt-404", async () => {
   assert.equal(antwort.status, 404);
   assert.equal(aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL).length, 0);
 });
+
+// ---- Schluss-Review F3: Clip nur in einem gerenderten Ranking ----
+
+test("ranking-seite-markiert-clips-aus-anderem-ranking", async () => {
+  const andere = rankingEintrag({ status: "fertig", plaetze: [clipEintrag("c2", 200, "x")], ersatz: [clipEintrag("e1", 50, "y")] });
+  stubRankings({ r1: rankingEintrag(), r0: andere, r9: rankingEintrag({ status: "vorgeschlagen", plaetze: [clipEintrag("c4", 1, "z")] }) });
+  const sig = await signieren("ranking", "r1", "geheim");
+  const html = await (await worker.fetch(anfrage(`/ranking?id=r1&sig=${sig}`), ENV)).text();
+  assert.equal((html.match(/Clip schon verwendet \(anderes Ranking\)/g) || []).length, 1);
+  assert.ok(html.indexOf("Platz 4: Titel c2") < html.indexOf("Clip schon verwendet"));
+  assert.match(html, /Ersatz: Ersatz eins \(50 Views\) \[schon verwendet\]/);
+  assert.doesNotMatch(html, /Ersatz zwei[^<]*\[schon verwendet\]/);
+});
+
+test("rendern-clip-in-anderem-ranking-400", async () => {
+  for (const status of ["fertig", "rendern"]) {
+    const aufrufe = stubRankings({ r1: rankingEintrag(), r0: rankingEintrag({ status, plaetze: [clipEintrag("c3", 1, "x")], ersatz: [] }) });
+    const antwort = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder()), ENV);
+    assert.equal(antwort.status, 400);
+    assert.match(await antwort.text(), /Clip schon verwendet/);
+    assert.equal(aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL).length, 0);
+  }
+});
+
+test("rendern-ohne-ueberschneidung-trotz-anderer-rankings", async () => {
+  const aufrufe = stubRankings({
+    r1: rankingEintrag(),
+    r0: rankingEintrag({ status: "fertig", plaetze: [clipEintrag("z9", 1, "x")], ersatz: [] }),
+    r8: rankingEintrag({ status: "fehler", plaetze: [clipEintrag("c3", 1, "x")], ersatz: [] }),
+  });
+  const antwort = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder()), ENV);
+  assert.equal(antwort.status, 200);
+  assert.equal(aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL).length, 1);
+});

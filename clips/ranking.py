@@ -181,6 +181,16 @@ def lauf(
         sagen(f"Ranking fehlgeschlagen: {ranking_id}", "Auswahl passt nicht zum Ranking")
         return z
 
+    for andere_id, andere in z.rankings.items():
+        if andere_id != ranking_id and andere.get("status") in ("rendern", "fertig"):
+            doppelt = {a["clip"] for a in auswahl} & {k["id"] for k in andere.get("plaetze", []) + andere.get("ersatz", [])}
+            if doppelt:
+                sagen(
+                    f"Ranking fehlgeschlagen: {ranking_id}",
+                    f"Clip schon in Ranking {andere_id}, nichts gerendert",
+                )
+                return z
+
     def zurueck(status: str) -> None:
         r["status"] = status
         r["plaetze"], r["ersatz"] = alt_plaetze, alt_ersatz

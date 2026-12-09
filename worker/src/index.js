@@ -169,7 +169,19 @@ async function rankingZugriff(url, env) {
   }
   const ranking = Object.hasOwn(rankings || {}, id) ? rankings[id] : null;
   if (!ranking) return { antwort: seite("Nicht gefunden", "<p>Ranking nicht gefunden.</p>", 404) };
-  return { id, sig, ranking };
+  return { id, sig, ranking, rankings };
+}
+
+// Clip-ID -> ID des anderen Rankings, in dem der Clip schon gerendert wird oder gerendert ist.
+function belegteClips(rankings, eigeneId) {
+  const belegt = new Map();
+  for (const [andereId, r] of Object.entries(rankings || {})) {
+    if (andereId === eigeneId || !r || (r.status !== "rendern" && r.status !== "fertig")) continue;
+    for (const k of [...(r.plaetze || []), ...(r.ersatz || [])]) {
+      if (!belegt.has(k.id)) belegt.set(k.id, andereId);
+    }
+  }
+  return belegt;
 }
 
 function statusSeite(ranking) {
@@ -188,9 +200,10 @@ function bildTag(urlText) {
     : "";
 }
 
-function zeile(i, platz, clip, ersatz) {
+function zeile(i, platz, clip, ersatz, belegt) {
   const optionen = [clip, ...ersatz].map((k, n) => {
-    const beschriftung = n === 0 ? `Aktuell: ${k.titel}` : `Ersatz: ${k.kurztitel || k.titel} (${Number(k.views) || 0} Views)`;
+    const basis = n === 0 ? `Aktuell: ${k.titel}` : `Ersatz: ${k.kurztitel || k.titel} (${Number(k.views) || 0} Views)`;
+    const beschriftung = belegt.has(k.id) ? `${basis} [schon verwendet]` : basis;
     return `<option value="${esc(k.id)}"${n === 0 ? " selected" : ""}>${esc(beschriftung)}</option>`;
   });
   const plaetze = Array.from({ length: PLAETZE }, (_, n) => n + 1).map(
@@ -200,6 +213,7 @@ function zeile(i, platz, clip, ersatz) {
 <h2>Platz ${platz}: ${esc(clip.titel)}</h2>
 ${bildTag(clip.thumbnail_url)}
 <p class="meta">${Number(clip.views) || 0} Views</p>
+${belegt.has(clip.id) ? '<p class="heiss">Clip schon verwendet (anderes Ranking), bitte tauschen</p>' : ""}
 <label>Kurztitel
 <input type="text" name="kurz_${i}" value="${esc(clip.kurztitel || "")}" maxlength="${KURZTITEL_MAX}" required></label>
 <label>Platz
@@ -212,12 +226,13 @@ ${bildTag(clip.thumbnail_url)}
 async function rankingSeite(url, env) {
   const z = await rankingZugriff(url, env);
   if (z.antwort) return z.antwort;
-  const { id, sig, ranking } = z;
+  const { id, sig, ranking, rankings } = z;
   if (ranking.status !== "vorgeschlagen") return statusSeite(ranking);
+  const belegt = belegteClips(rankings, id);
   const plaetze = ranking.plaetze || [];
   const ersatz = ranking.ersatz || [];
   // plaetze ist nach Views aufsteigend gespeichert: Index 0 ist Platz 5.
-  const zeilen = plaetze.map((clip, i) => zeile(i, plaetze.length - i, clip, ersatz));
+  const zeilen = plaetze.map((clip, i) => zeile(i, plaetze.length - i, clip, ersatz, belegt));
   const ziel = `${url.origin}/rendern?id=${encodeURIComponent(id)}&sig=${encodeURIComponent(sig)}`;
   const inhalt = `<h1>${esc(ranking.titel)}</h1>
 <form method="post" action="${esc(ziel)}">
@@ -253,7 +268,7 @@ function auswahlPruefen(form, ranking) {
 async function rendern(url, request, env) {
   const z = await rankingZugriff(url, env);
   if (z.antwort) return z.antwort;
-  const { id, ranking } = z;
+  const { id, ranking, rankings } = z;
   if (ranking.status === "rendern") return seite("Rendern", "<h1>Rendern läuft schon</h1>");
   if (ranking.status === "fertig") return seite("Fertig", "<h1>Ranking ist schon fertig</h1>");
   if (ranking.status !== "vorgeschlagen") return statusSeite(ranking);
@@ -265,6 +280,10 @@ async function rendern(url, request, env) {
   }
   const auswahl = auswahlPruefen(form, ranking);
   if (!auswahl) return eingabeUngueltig();
+  const belegt = belegteClips(rankings, id);
+  if (auswahl.some((a) => belegt.has(a.clip))) {
+    return seite("Clip schon verwendet", "<p>Clip schon verwendet. Bitte zurück und tauschen.</p>", 400);
+  }
   const fehler = () =>
     seite("Fehler", "<p>Rendern fehlgeschlagen. Bitte später erneut versuchen.</p>", 502);
   let antwort;
