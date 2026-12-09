@@ -11,15 +11,15 @@ from pathlib import Path
 from typing import Callable
 
 from clips import bauen as bauen_modul
+from clips import layout as layout_modul
 from clips import ntfy, ranking_render, speicher, zustand
+from clips.fenster import Grenzen, einpassen
 from clips.gesicht import Box
-from clips.kern import kern_fenster, laengen_verteilen, lautheit, spitzen
 from clips.modell import Clip
 from clips.ranking_render import Teil, dateidauer, kurztitel_saeubern
 from clips.signatur import freigabe_url
 from clips.suche import hinweis_senden, umgebung_oder_ende
-from clips.untertitel import transkribieren
-from clips.zuschnitt import crop_filter, grundausschnitt
+from clips.untertitel import einblenden, transkribieren
 from clips.zustand import Zustand
 
 PLAETZE = 5
@@ -28,6 +28,8 @@ MIN_GESAMT = 61.0
 MAX_GESAMT = 90.0
 ID_MUSTER = re.compile(r"[A-Za-z0-9_-]+")
 STEUERZEICHEN = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+NEUE_FELDER = ("kontext_start", "reaktion_ende", "start", "ende", "dauer", "layout")
+HINWEIS_PASST_NICHT = "Auswahl passt nicht in 61 bis 90 s, anderen Ersatz wählen"
 ENV_NAMEN = ("NTFY_KANAL", "FREIGABE_SECRET", "WORKER_URL", "GITHUB_REPOSITORY", "ZUSTAND_DIR")
 
 
@@ -75,58 +77,31 @@ def _aufloesung(pfad: Path) -> tuple[int, int]:
         return strom.codec_context.width, strom.codec_context.height
 
 
-def _gesamt_einpassen(
-    fenster: list[tuple[float, float]], dauern: list[float]
-) -> list[tuple[float, float]]:
-    """Kern_fenster rastet an Wortgrenzen ein und kann die Summe unter 61 s oder ueber 90 s ziehen.
-    Dann werden die Fenster gleichmaessig verlaengert (erst hinten, dann vorn) oder hinten gekuerzt."""
-    # Unten mehr Puffer: Bildraster und Rundung beim Schneiden kosten Bruchteile einer Sekunde.
-    ziel_min, ziel_max = MIN_GESAMT + 0.5, MAX_GESAMT - 0.2
-    f = [list(w) for w in fenster]
-    gesamt = sum(e - s for s, e in f)
-    if gesamt < ziel_min:
-        rest = ziel_min - gesamt
-        for _ in range(len(f) * 2):
-            offen = [i for i, (s, e) in enumerate(f) if e - s < 25.0 and (s > 0.0 or e < dauern[i])]
-            if rest <= 1e-9 or not offen:
-                break
-            anteil = rest / len(offen)
-            for i in offen:
-                s, e = f[i]
-                plus = min(anteil, 25.0 - (e - s))
-                hinten = min(plus, dauern[i] - e)
-                f[i][1] = e + hinten
-                vorn = min(plus - hinten, s)
-                f[i][0] = s - vorn
-                rest -= hinten + vorn
-    elif gesamt > ziel_max:
-        rest = gesamt - ziel_max
-        for _ in range(len(f) * 2):
-            offen = [i for i, (s, e) in enumerate(f) if e - s > 4.0]
-            if rest <= 1e-9 or not offen:
-                break
-            anteil = rest / len(offen)
-            for i in offen:
-                s, e = f[i]
-                minus = min(anteil, e - s - 4.0)
-                f[i][1] = e - minus
-                rest -= minus
-    return [(s, e) for s, e in f]
+class AuswahlPasstNicht(ValueError):
+    """Die gewaehlten Fenster lassen sich nicht auf 61 bis 90 s einpassen, oder ein Eintrag ist alt."""
+
+
+def _layout(k: dict) -> layout_modul.Layout:
+    roh = k["layout"]
+    return layout_modul.Layout(
+        art=roh["art"],
+        gesichter=tuple(Box(*g) for g in roh.get("gesichter", [])),
+        spannen=tuple((y0, y1) for y0, y1 in roh.get("spannen", [])),
+    )
 
 
 def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path) -> list[Teil]:
-    """Je Platz laden, Kernfenster in der verteilten Laenge, Zuschnitt und Transkript bestimmen."""
+    """Je Platz laden, die gespeicherten Fenster auf die Gesamtlaenge einpassen, Layout aufbauen.
+    Wirft AuswahlPasstNicht, wenn ein Eintrag die neuen Felder nicht hat oder nichts passt."""
     ordner = Path(ordner)
     ordner.mkdir(parents=True, exist_ok=True)
     gewaehlt = _kandidaten(auswahl, ranking)
-    laengen = laengen_verteilen(
-        [k["dauer"] for k in gewaehlt], [k["ende"] - k["start"] for k in gewaehlt]
-    )
-    if laengen is None:
-        raise ValueError("Laengen der Auswahl lassen sich nicht auf 61 bis 90 s verteilen")
+    for k in gewaehlt:
+        if any(k.get(f) is None for f in NEUE_FELDER):
+            raise AuswahlPasstNicht("Eintrag ohne gespeicherte Fenster")
     geladen = []
-    dauern: list[float] = []
-    for k, laenge in zip(gewaehlt, laengen):
+    grenzen: list[Grenzen] = []
+    for k in gewaehlt:
         clip = Clip(
             id=k["id"], url=f"https://clips.twitch.tv/{k['id']}",
             broadcaster_login=ranking.get("login", ""), title=k.get("titel") or "",
@@ -135,24 +110,32 @@ def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path) -> list[Teil]:
             thumbnail_url=k.get("thumbnail_url") or "",
         )
         pfad = bauen_modul.laden(clip, ordner)
-        woerter = transkribieren(pfad)
-        laut = lautheit(pfad)
+        woerter = transkribieren(pfad) if einblenden() else []
         # Die Datei kann kuerzer sein als die Twitch-Dauer: Fenster nie ueber das echte Ende hinaus.
         echt = min(k["dauer"], dateidauer(pfad))
-        dauern.append(echt)
-        geladen.append((pfad, woerter, laut, kern_fenster(laut, woerter, echt, laenge)))
-    fenster = _gesamt_einpassen([g[3] for g in geladen], dauern)
+        ende = min(k["ende"], echt)
+        grenzen.append(Grenzen(
+            start=min(k["start"], ende), ende=ende,
+            kontext_start=min(k["kontext_start"], echt),
+            reaktion_ende=min(k["reaktion_ende"], echt), dauer=echt,
+        ))
+        geladen.append((pfad, woerter))
+    fenster = einpassen(grenzen)
+    if fenster is None:
+        raise AuswahlPasstNicht("Fenster passen nicht auf 61 bis 90 s")
     teile: list[Teil] = []
-    for platz, a, k, (pfad, woerter, laut, _), (start, ende) in zip(
+    for platz, a, k, (pfad, woerter), (start, ende) in zip(
         range(PLAETZE, 0, -1), auswahl, gewaehlt, geladen, fenster
     ):
         breite, hoehe = _aufloesung(pfad)
-        box = Box(*k["gesicht"]) if k.get("gesicht") else None
-        relativ = [s - start for s in spitzen(laut, start, ende) if start <= s <= ende]
-        crop = crop_filter(grundausschnitt(breite, hoehe, box), box, relativ, breite, hoehe)
+        lay = _layout(k)
+        boxen = layout_modul.ausschnitte(
+            lay, breite, hoehe, halb=layout_modul.RANKING_HALB, voll=layout_modul.RANKING_VOLL
+        )
         teile.append(Teil(
             platz=platz, quelle=pfad, start=start, ende=ende,
-            kurztitel=kurztitel_saeubern(a["kurztitel"]), crop=crop, woerter=woerter,
+            kurztitel=kurztitel_saeubern(a["kurztitel"]), art=lay.art, ausschnitte=boxen,
+            woerter=woerter,
         ))
     return teile
 
@@ -231,6 +214,10 @@ def lauf(
                 return z
             url = hochladen(ziel)
             hochgeladen = True
+        except AuswahlPasstNicht:
+            zurueck("vorgeschlagen")
+            sagen(f"Ranking fehlgeschlagen: {ranking_id}", HINWEIS_PASST_NICHT)
+            return z
         except Exception as fehler:
             zurueck("vorgeschlagen")
             sagen(

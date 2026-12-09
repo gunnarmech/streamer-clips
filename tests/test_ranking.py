@@ -20,7 +20,8 @@ def kandidat(i, **extra):
     k = {
         "id": f"c{i}", "titel": f"Clip {i}", "views": 100 * i, "thumbnail_url": "https://x/t.jpg",
         "dauer": 14.0, "kurztitel": f"Kurz {i}", "kategorie": "rage", "start": 0.0, "ende": 12.4,
-        "spitzen": [3.0, 9.0], "gesicht": [100, 50, 80, 80],
+        "kontext_start": 2.0, "moment": 6.0, "reaktion_ende": 10.0, "punkte": 8,
+        "layout": {"art": "breit", "gesichter": [], "spannen": []},
     }
     k.update(extra)
     return k
@@ -233,8 +234,6 @@ def test_teile_bauen_und_rendern_echt(tmp_path, monkeypatch):
     ffmpeg = ffmpeg_pfad()
     if ffmpeg is None:
         pytest.skip("kein ffmpeg")
-    roh = tmp_path / "roh"
-    roh.mkdir()
 
     def laden(clip, ordner):
         ziel = Path(ordner) / f"{clip.id}-roh.mp4"
@@ -246,19 +245,24 @@ def test_teile_bauen_und_rendern_echt(tmp_path, monkeypatch):
         return ziel
 
     monkeypatch.setattr(bauen_modul, "laden", laden)
+    monkeypatch.setattr(ranking, "einblenden", lambda: True)
     monkeypatch.setattr(
         ranking, "transkribieren", lambda pfad: [Wort("Hallo", 0.5, 1.0), Wort("Welt", 5.0, 5.5)]
     )
     r = ranking_dict()
-    r["plaetze"] = [kandidat(i, gesicht=[200, 80, 60, 60] if i != 2 else None) for i in range(1, 6)]
+    r["plaetze"] = [
+        kandidat(i, layout={"art": "eine", "gesichter": [[200, 80, 60, 60]], "spannen": [[60, 160]]})
+        if i == 1 else kandidat(i)
+        for i in range(1, 6)
+    ]
     a = [{"clip": f"c{i}", "kurztitel": f"Neu {i}"} for i in (5, 4, 3, 2, 1)]
     teile = teile_bauen(a, r, tmp_path / "arbeit")
     assert [t.platz for t in teile] == [5, 4, 3, 2, 1]
     assert [t.kurztitel for t in teile] == [f"Neu {i}" for i in (5, 4, 3, 2, 1)]
     assert all(4.0 <= t.ende - t.start <= 25.0 for t in teile)
     assert 61.0 <= sum(t.ende - t.start for t in teile) <= 90.0
-    assert teile[3].crop.startswith("crop=") and "scale=w=" not in teile[3].crop  # ohne Gesicht kein Zoom
-    assert "scale=w=" in teile[0].crop  # mit Gesicht und Spitzen Zoom
+    assert teile[4].art == "eine" and len(teile[4].ausschnitte) == 1
+    assert teile[0].art == "breit" and teile[0].ausschnitte == []
     assert teile[0].woerter[1].start == 5.0  # absolute Zeiten
     ziel = tmp_path / "r.mp4"
     dauer = rendern_ranking(teile, "Top 5 Test Momente", ziel, ffmpeg)
@@ -266,13 +270,109 @@ def test_teile_bauen_und_rendern_echt(tmp_path, monkeypatch):
     assert dauer == pytest.approx(dateidauer(ziel))
 
 
-def test_gesamt_einpassen_kuerzt_und_verlaengert():
-    kurz = ranking._gesamt_einpassen([(0.0, 12.0)] * 5, [14.0] * 5)
-    assert 61.0 <= sum(e - s for s, e in kurz) <= 90.0
-    lang = ranking._gesamt_einpassen([(0.0, 20.0)] * 5, [25.0] * 5)
-    assert 61.0 <= sum(e - s for s, e in lang) <= 90.0
-    ok = [(0.0, 14.0)] * 5
-    assert ranking._gesamt_einpassen(ok, [20.0] * 5) == ok
+def _stub_laden(monkeypatch, echte_dauer=30.0, wort_aufrufe=None):
+    """Laden und Dateidauer gestubbt; Lautheit darf nie gebraucht werden."""
+    monkeypatch.setattr(bauen_modul, "laden", lambda clip, ordner: Path(ordner) / f"{clip.id}.mp4")
+    monkeypatch.setattr(ranking, "dateidauer", lambda pfad: echte_dauer)
+    monkeypatch.setattr(ranking, "_aufloesung", lambda pfad: (1920, 1080))
+
+    def transkript(pfad):
+        if wort_aufrufe is not None:
+            wort_aufrufe.append(pfad)
+        return []
+
+    monkeypatch.setattr(ranking, "transkribieren", transkript)
+    monkeypatch.setattr(ranking, "einblenden", lambda: False)
+
+    def verboten(*a, **k):
+        raise AssertionError("Lautheit darf nicht berechnet werden")
+
+    monkeypatch.setattr("clips.kern.lautheit", verboten)
+
+
+def _auswahl_alle():
+    return [{"clip": f"c{i}", "kurztitel": f"Neu {i}"} for i in (5, 4, 3, 2, 1)]
+
+
+def test_teile_bauen_nimmt_gespeicherte_fenster_und_rechnet_nicht_neu(tmp_path, monkeypatch):
+    aufrufe = []
+    _stub_laden(monkeypatch, 30.0, aufrufe)
+    r = ranking_dict()
+    # Summe der Grundfenster 70 s: liegt im Zielbereich, bleibt unveraendert
+    r["plaetze"] = [kandidat(i, dauer=30.0, start=2.0, ende=16.0) for i in range(1, 6)]
+    teile = teile_bauen(_auswahl_alle(), r, tmp_path)
+    assert [(t.start, t.ende) for t in teile] == [(2.0, 16.0)] * 5
+    assert aufrufe == []  # Untertitel aus: kein Transkript
+
+
+def test_teile_bauen_transkribiert_nur_mit_untertiteln(tmp_path, monkeypatch):
+    aufrufe = []
+    _stub_laden(monkeypatch, 30.0, aufrufe)
+    monkeypatch.setattr(ranking, "einblenden", lambda: True)
+    r = ranking_dict()
+    r["plaetze"] = [kandidat(i, dauer=30.0, start=2.0, ende=16.0) for i in range(1, 6)]
+    teile_bauen(_auswahl_alle(), r, tmp_path)
+    assert len(aufrufe) == 5
+
+
+def test_teile_bauen_nach_tausch_passt_neu_ein(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch, 30.0)
+    r = ranking_dict()
+    # Summe 58 s, Spielraum vorn (start > 0): wird auf 61,5 bis 89,8 verlaengert
+    r["plaetze"] = [
+        kandidat(i, dauer=30.0, start=6.0, ende=17.6, kontext_start=7.0, reaktion_ende=16.0)
+        for i in range(1, 6)
+    ]
+    teile = teile_bauen(_auswahl_alle(), r, tmp_path)
+    gesamt = sum(t.ende - t.start for t in teile)
+    assert 61.5 - 1e-6 <= gesamt <= 89.8 + 1e-6
+
+
+def test_teile_bauen_datei_kuerzer_als_dauer(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch, 18.0)
+    r = ranking_dict()
+    r["plaetze"] = [
+        kandidat(i, dauer=30.0, start=2.0, ende=14.0, kontext_start=3.0, reaktion_ende=13.0)
+        for i in range(1, 6)
+    ]
+    teile = teile_bauen(_auswahl_alle(), r, tmp_path)
+    assert all(t.ende <= 18.0 + 1e-6 for t in teile)
+    assert sum(t.ende - t.start for t in teile) >= 61.5 - 1e-6
+
+
+def test_teile_bauen_alter_eintrag_ohne_felder_wirft_auswahl_passt_nicht(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch)
+    r = ranking_dict()
+    alt = {"id": "c3", "titel": "Alt", "views": 1, "thumbnail_url": "", "dauer": 14.0,
+           "kurztitel": "Alt", "kategorie": "rage", "start": 0.0, "ende": 12.0,
+           "spitzen": [3.0], "gesicht": [1, 2, 3, 4]}
+    r["plaetze"] = [alt if k["id"] == "c3" else k for k in r["plaetze"]]
+    with pytest.raises(ranking.AuswahlPasstNicht):
+        teile_bauen(_auswahl_alle(), r, tmp_path)
+
+
+def test_teile_bauen_passt_nicht_wirft_auswahl_passt_nicht(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch, 30.0)
+    r = ranking_dict()
+    # Grundfenster je 4 s (20 s gesamt), Clips 14 s lang: 61,5 s unerreichbar
+    r["plaetze"] = [
+        kandidat(i, dauer=14.0, start=0.0, ende=4.0, kontext_start=0.0, reaktion_ende=3.0)
+        for i in range(1, 6)
+    ]
+    with pytest.raises(ranking.AuswahlPasstNicht):
+        teile_bauen(_auswahl_alle(), r, tmp_path)
+
+
+def test_lauf_auswahl_passt_nicht_hinweis_und_bleibt_vorgeschlagen(tmp_path):
+    s = Spuren(bauen_fehler=ranking.AuswahlPasstNicht("x"))
+    z = zustand()
+    vorher = [k["id"] for k in z.rankings["r1"]["plaetze"]]
+    s.lauf(z, tmp_path)
+    r = z.rankings["r1"]
+    assert r["status"] == "vorgeschlagen"
+    assert [k["id"] for k in r["plaetze"]] == vorher
+    assert s.render_aufrufe == 0
+    assert s.hinweise[-1][1] == "Auswahl passt nicht in 61 bis 90 s, anderen Ersatz wählen"
 
 
 def test_abbruch_beim_rendern_stellt_zurueck(tmp_path):
@@ -325,41 +425,17 @@ def _testvideo(ffmpeg, ziel, sekunden):
 
 
 def test_rendern_liefert_gemessene_dauer_nicht_die_sollzeiten(tmp_path):
-    from clips.zuschnitt import crop_filter, grundausschnitt
-
     ffmpeg = ffmpeg_pfad()
     if ffmpeg is None:
         pytest.skip("kein ffmpeg")
     quelle = _testvideo(ffmpeg, tmp_path / "q.mp4", 13)
-    crop = crop_filter(grundausschnitt(640, 360, None), None, [], 640, 360)
     # Sollzeit 0 bis 20 s je Teil, die Quelle hat nur 13 s: Summe der Sollzeiten waere 100 s.
-    teile = [Teil(platz=p, quelle=quelle, start=0.0, ende=20.0, kurztitel=f"T{p}", crop=crop, woerter=[])
+    teile = [Teil(platz=p, quelle=quelle, start=0.0, ende=20.0, kurztitel=f"T{p}", art="breit", ausschnitte=[], woerter=[])
              for p in range(5, 0, -1)]
     ziel = tmp_path / "r.mp4"
     dauer = rendern_ranking(teile, "Top 5 Test Momente", ziel, ffmpeg)
     assert dauer == pytest.approx(dateidauer(ziel))
     assert 60.0 <= dauer <= 70.0
-
-
-def test_teile_bauen_fenster_enden_an_echter_dateidauer(tmp_path, monkeypatch):
-    ffmpeg = ffmpeg_pfad()
-    if ffmpeg is None:
-        pytest.skip("kein ffmpeg")
-    monkeypatch.setattr(
-        bauen_modul, "laden", lambda clip, ordner: _testvideo(ffmpeg, Path(ordner) / f"{clip.id}.mp4", 13)
-    )
-    monkeypatch.setattr(ranking, "transkribieren", lambda pfad: [Wort("Hallo", 0.5, 1.0)])
-    # Datei misst 12,5 s, Twitch behauptet 14 s: kein Fenster darf ueber 12,5 s hinausgehen.
-    monkeypatch.setattr(ranking, "dateidauer", lambda pfad: 12.5)
-    a = [{"clip": f"c{i}", "kurztitel": f"Neu {i}"} for i in (5, 4, 3, 2, 1)]
-    teile = teile_bauen(a, ranking_dict(), tmp_path / "arbeit")
-    assert all(t.ende <= 12.5 + 1e-6 for t in teile)
-    assert sum(t.ende - t.start for t in teile) >= 61.5 - 1e-6
-
-
-def test_gesamt_einpassen_zielt_auf_mindestens_61_5():
-    f = ranking._gesamt_einpassen([(0.0, 12.0)] * 5, [14.0] * 5)
-    assert sum(e - s for s, e in f) >= 61.5 - 1e-6
 
 
 def _fertig_mit_fehler():

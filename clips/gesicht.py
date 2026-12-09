@@ -1,10 +1,9 @@
-"""Erkennung eines stabilen Streamer-Gesichts (Facecam) in einem Clipfenster."""
+"""Gesichtsrahmen und Gruppierung von Gesichtern ueber Bilder."""
 
 from __future__ import annotations
 
 import statistics
 from dataclasses import dataclass
-from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -19,31 +18,6 @@ class Box:
     @property
     def mitte(self) -> tuple[float, float]:
         return self.x + self.w / 2, self.y + self.h / 2
-
-
-def erkennen(pfad: Path, start: float, ende: float, takt: float = 0.5) -> tuple[list[list[Box]], int, int]:
-    """Haar-Kaskade auf Graubildern alle `takt` Sekunden. Liefert Boxen je Bild, Breite, Hoehe."""
-    import av
-    import cv2
-
-    kaskade = cv2.CascadeClassifier(str(Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"))
-    boxen: list[list[Box]] = []
-    breite = hoehe = 0
-    with av.open(str(pfad)) as container:
-        strom = container.streams.video[0]
-        breite, hoehe = strom.codec_context.width, strom.codec_context.height
-        container.seek(int(start * av.time_base))
-        naechster = start
-        for frame in container.decode(strom):
-            if frame.time is None or frame.time < naechster:
-                continue
-            if frame.time > ende:
-                break
-            naechster += takt
-            grau = cv2.cvtColor(frame.to_ndarray(format="rgb24"), cv2.COLOR_RGB2GRAY)
-            gefunden = kaskade.detectMultiScale(grau, scaleFactor=1.1, minNeighbors=5)
-            boxen.append([Box(int(x), int(y), int(w), int(h)) for x, y, w, h in gefunden])
-    return boxen, breite, hoehe
 
 
 def gruppieren(boxen: list[list[Box]]) -> list[list[tuple[int, Box]]]:
@@ -89,7 +63,3 @@ def stabile_box(
         return None
     return Box(*(int(round(statistics.median(getattr(b, f) for _, b in beste))) for f in ("x", "y", "w", "h")))
 
-
-def finden(pfad: Path, start: float, ende: float) -> Box | None:
-    boxen, breite, hoehe = erkennen(pfad, start, ende)
-    return stabile_box(boxen, breite, hoehe)

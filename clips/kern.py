@@ -1,17 +1,11 @@
-"""Analysefunktionen fuer Rankings: Lautheit, Kernfenster, Spitzen, Laengen."""
+"""Analysefunktionen fuer Rankings: Lautheit, Spitzen und Angleichen von Werten."""
 
 from pathlib import Path
 
 import av
 import numpy as np
 
-from clips.untertitel import Wort
-
 TAKT = 0.1
-MAX_VERSCHIEBUNG = 1.5
-KERN_MIN = 4.0
-KERN_MAX = 25.0
-WORT_GEWICHT = 0.5
 
 
 def lautheit(pfad: Path) -> list[float]:
@@ -41,45 +35,6 @@ def lautheit(pfad: Path) -> list[float]:
     if spitze <= 0:
         return [0.0] * anzahl
     return (rms / spitze).tolist()
-
-
-def _naechster(zeiten: list[float], ziel: float) -> float | None:
-    if not zeiten:
-        return None
-    return min(zeiten, key=lambda z: abs(z - ziel))
-
-
-def kern_fenster(
-    lautheit: list[float], woerter: list[Wort], dauer: float, laenge: float
-) -> tuple[float, float]:
-    fenster = min(laenge, dauer)
-    if dauer <= laenge:
-        return (0.0, dauer)
-    n = max(1, int(round(fenster / TAKT)))
-    gesamt = len(lautheit)
-    summe = np.concatenate(([0.0], np.cumsum(lautheit)))
-    letzter = max(0, int((dauer - fenster) / TAKT + 1e-9))
-    bester, beste_wertung = 0, -1.0
-    starts = [w.start for w in woerter]
-    for i in range(letzter + 1):
-        a, b = min(i, gesamt), min(i + n, gesamt)
-        wertung = float(summe[b] - summe[a])
-        von, bis = i * TAKT, i * TAKT + fenster
-        wertung += WORT_GEWICHT * sum(1 for s in starts if von <= s < bis)
-        if wertung > beste_wertung + 1e-9:
-            bester, beste_wertung = i, wertung
-    start = min(bester * TAKT, dauer - fenster)
-    ende = start + fenster
-
-    ziel = _naechster([w.start for w in woerter], start)
-    if ziel is not None and 0.0 <= ziel < ende:
-        if abs(ziel - start) <= MAX_VERSCHIEBUNG and KERN_MIN <= ende - ziel <= KERN_MAX:
-            start = ziel
-    ziel = _naechster([w.ende for w in woerter], ende)
-    if ziel is not None and start < ziel <= dauer:
-        if abs(ziel - ende) <= MAX_VERSCHIEBUNG and KERN_MIN <= ziel - start <= KERN_MAX:
-            ende = ziel
-    return (max(0.0, start), min(ende, dauer))
 
 
 def spitzen(
@@ -127,23 +82,3 @@ def _angleichen(werte: list[float], grenzen: list[float], ziel: float, richtung:
             if (grenzen[i] - werte[i]) * richtung <= 1e-9:
                 offen.remove(i)
     return werte
-
-
-def laengen_verteilen(
-    dauern: list[float],
-    natuerlich: list[float],
-    min_gesamt: float = 61.0,
-    max_gesamt: float = 90.0,
-    min_teil: float = 4.0,
-    max_teil: float = 25.0,
-) -> list[float] | None:
-    oben = [min(max_teil, d) for d in dauern]
-    unten = [min(min_teil, o) for o in oben]
-    if sum(oben) < min_gesamt - 1e-9 or sum(unten) > max_gesamt + 1e-9:
-        return None
-    ziele = [min(max(n, u), o) for n, u, o in zip(natuerlich, unten, oben)]
-    if sum(ziele) < min_gesamt:
-        ziele = _angleichen(ziele, oben, min_gesamt, 1)
-    elif sum(ziele) > max_gesamt:
-        ziele = _angleichen(ziele, unten, max_gesamt, -1)
-    return ziele

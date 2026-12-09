@@ -16,16 +16,21 @@ from clips.schnitt import (
     _pfad,
 )
 from clips.untertitel import Wort, ass_text, einblenden
-from clips.zuschnitt import CLIPBEREICH
+from clips.gesicht import Box
 
-LISTE_UNTEN = 760
-LISTE_ZEILE = 64
-TITEL_Y = 90
+# Kopfband oben: Titel und wachsende Liste. Darunter liegt der Clipbereich 1080x1440.
+KOPF = 480
+CLIP_HOEHE = 1920 - KOPF
+HALB_HOEHE = CLIP_HOEHE // 2
+LISTE_ZEILE = 66
+LISTE_GROESSE = 40
+# y der untersten Zeile (Platz 5); fuenf Zeilen samt Rand bleiben ganz im Kopfband
+LISTE_UNTEN = KOPF - LISTE_GROESSE - 12
+TITEL_Y = 24
 TITEL_GROESSE = 60
-LISTE_GROESSE = 46
 LISTE_X = 40
-# Mitte des Clipbereichs (860 + 940 / 2)
-UNTERTITEL_Y = CLIPBEREICH[1] + CLIPBEREICH[3] // 2
+# Mitte des Clipbereichs
+UNTERTITEL_Y = KOPF + CLIP_HOEHE // 2
 
 
 @dataclass
@@ -35,7 +40,8 @@ class Teil:
     start: float
     ende: float
     kurztitel: str
-    crop: str
+    art: str
+    ausschnitte: list[Box]
     woerter: list[Wort]
 
 
@@ -86,6 +92,10 @@ def _text(datei: Path, inhalt: str) -> Path:
     return datei
 
 
+def _crop(eingang: str, k: Box, breite: int, hoehe: int, ausgang: str) -> str:
+    return f"{eingang}crop={k.w}:{k.h}:{k.x}:{k.y},scale={breite}:{hoehe},setsar=1{ausgang}"
+
+
 def segment_filter(
     teil: Teil,
     titel: str,
@@ -94,14 +104,24 @@ def segment_filter(
     fonts_dir: Path,
     textdir: Path,
 ) -> str:
-    x, y, _, _ = CLIPBEREICH
     schrift = _pfad(fonts_dir / SCHRIFTDATEI)
     # Die Zeit im Filter beginnt mit -ss bei 0, setpts haelt Bild und Untertitel in Gleichlauf
     stufen = [
         "[0:v]setpts=PTS-STARTPTS,split[a][b]",
         "[a]scale=-2:1920,crop=1080:1920,boxblur=40:3,eq=brightness=-0.08[bg]",
-        f"[b]{teil.crop}[fg]",
     ]
+    boxen = teil.ausschnitte
+    if teil.art in ("facecam", "zwei") and len(boxen) == 2:
+        stufen[0] = "[0:v]setpts=PTS-STARTPTS,split=3[a][b1][b2]"
+        stufen += [_crop(f"[b{i + 1}]", k, 1080, HALB_HOEHE, f"[h{i}]") for i, k in enumerate(boxen)]
+        stufen.append("[h0][h1]vstack[fg]")
+        versatz = f"0:{KOPF}"
+    elif teil.art == "eine" and len(boxen) == 1:
+        stufen.append(_crop("[b]", boxen[0], 1080, CLIP_HOEHE, "[fg]"))
+        versatz = f"0:{KOPF}"
+    else:
+        stufen.append("[b]scale=1080:-2[fg]")
+        versatz = f"0:{KOPF}+({CLIP_HOEHE}-h)/2"
     texte = [
         f"drawtext=fontfile={schrift}:textfile={_pfad(_text(textdir / 'titel.txt', titel))}"
         f":fontsize={titel_groesse(titel, fonts_dir)}:expansion=none:fontcolor=yellow:borderw=4:bordercolor=black"
@@ -115,7 +135,7 @@ def segment_filter(
         )
     if ass_pfad is not None:
         texte.append(f"subtitles={_pfad(ass_pfad)}:fontsdir={_pfad(fonts_dir)}")
-    stufen.append(f"[bg][fg]overlay={x}:{y}," + ",".join(texte) + "[out]")
+    stufen.append(f"[bg][fg]overlay={versatz}," + ",".join(texte) + "[out]")
     return ";".join(stufen)
 
 

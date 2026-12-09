@@ -5,19 +5,35 @@ from pathlib import Path
 import pytest
 
 from clips.gesicht import Box
-from clips.ranking_render import Teil, kurztitel_saeubern, listen_zeilen, rendern_ranking, segment_ass, segment_filter, titel_groesse
+from clips.ranking_render import (
+    KOPF,
+    LISTE_GROESSE,
+    TITEL_Y,
+    Teil,
+    kurztitel_saeubern,
+    listen_zeilen,
+    rendern_ranking,
+    segment_ass,
+    segment_filter,
+    titel_groesse,
+)
 from clips.untertitel import Wort
-from clips.zuschnitt import crop_filter
 from tests.test_schnitt import ffmpeg_pfad, info
 
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 
 
-def _teile(crop="crop=1080:608,scale=1080:940,setsar=1", quelle=Path("q.mp4")):
+def _teile(art="breit", ausschnitte=(), quelle=Path("q.mp4")):
     return [
-        Teil(platz=p, quelle=quelle, start=0.0, ende=5.0, kurztitel=f"Moment {p}", crop=crop, woerter=[])
+        Teil(platz=p, quelle=quelle, start=0.0, ende=5.0, kurztitel=f"Moment {p}", art=art,
+             ausschnitte=list(ausschnitte), woerter=[])
         for p in (5, 4, 3, 2, 1)
     ]
+
+
+def _filter(tmp_path, **teil_args):
+    teil = _teile(**teil_args)[2]
+    return segment_filter(teil, "Top 5 Test", listen_zeilen(_teile(), 3), None, FONTS, tmp_path)
 
 
 def test_kurztitel_saeubern():
@@ -31,11 +47,42 @@ def test_kurztitel_saeubern():
 
 def test_liste_waechst_nach_oben():
     teile = _teile()
-    assert listen_zeilen(teile, 5) == [(760, "5. Moment 5")]
+    z5 = listen_zeilen(teile, 5)
+    assert len(z5) == 1 and z5[0][1] == "5. Moment 5"
     z = listen_zeilen(teile, 3)
     assert len(z) == 3
-    assert z[0] == (760, "5. Moment 5")
-    assert (632, "3. Moment 3") in z
+    assert z[0] == z5[0]
+    assert [t for _, t in z] == ["5. Moment 5", "4. Moment 4", "3. Moment 3"]
+    assert z[0][0] > z[1][0] > z[2][0]  # waechst nach oben
+
+
+def test_liste_und_titel_im_kopfband():
+    zeilen = listen_zeilen(_teile(), 1)
+    assert all(y + LISTE_GROESSE <= KOPF for y, _ in zeilen) and TITEL_Y >= 20
+    assert KOPF == 480
+
+
+def test_segment_filter_facecam_haelften_720_unter_kopfband(tmp_path):
+    g = _filter(tmp_path, art="facecam", ausschnitte=[Box(1500, 700, 420, 280), Box(480, 270, 960, 640)])
+    assert "scale=1080:720" in g and "vstack" in g and "overlay=0:480" in g
+    assert "crop=420:280:1500:700" in g and "crop=960:640:480:270" in g
+    assert "zoompan" not in g and "if(" not in g
+
+
+def test_segment_filter_zwei_wie_facecam(tmp_path):
+    g = _filter(tmp_path, art="zwei", ausschnitte=[Box(0, 0, 400, 266), Box(900, 0, 400, 266)])
+    assert "scale=1080:720" in g and "vstack" in g
+
+
+def test_segment_filter_eine_1440(tmp_path):
+    g = _filter(tmp_path, art="eine", ausschnitte=[Box(240, 0, 810, 1080)])
+    assert "scale=1080:1440" in g and "vstack" not in g and "overlay=0:480" in g
+
+
+def test_segment_filter_breit_band_mittig_im_clipbereich(tmp_path):
+    g = _filter(tmp_path, art="breit")
+    assert "scale=1080:-2" in g and "overlay=0:480+(1440-h)/2" in g
+    assert "vstack" not in g
 
 
 def test_segment_filter_titel_gelb(tmp_path):
@@ -59,8 +106,9 @@ def test_rendern_echt(tmp_path):
          "-i", "sine", "-t", "6", "-pix_fmt", "yuv420p", str(quelle)],
         check=True, capture_output=True,
     )
-    crop = crop_filter(Box(240, 0, 1253, 1080), None, [], 1920, 1080)
-    teile = _teile(crop=crop, quelle=quelle)
+    teile = _teile(art="eine", ausschnitte=[Box(240, 0, 810, 1080)], quelle=quelle)
+    teile[1].art, teile[1].ausschnitte = "facecam", [Box(1500, 700, 420, 280), Box(480, 270, 960, 640)]
+    teile[2].art, teile[2].ausschnitte = "breit", []
     teile[0].woerter = [Wort("Hallo", 0.5, 1.0), Wort("Welt", 1.1, 1.8)]
     ziel = tmp_path / "ranking.mp4"
     dauer = rendern_ranking(teile, "Top 5 Test Momente", ziel, ffmpeg)
@@ -93,7 +141,7 @@ def test_untertitel_mit_start_versatz(tmp_path):
     pfad = segment_ass(teil, tmp_path)
     inhalt = pfad.read_text(encoding="utf-8")
     assert "Dialogue: 0,0:00:00.50,0:00:01.00" in inhalt
-    assert "\\pos(540,1330)" in inhalt
+    assert "\\pos(540,1200)" in inhalt
 
 
 @pytest.mark.skipif(ffmpeg_pfad() is None, reason="kein ffmpeg")
