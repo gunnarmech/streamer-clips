@@ -1,6 +1,43 @@
 {
   "archiv_bis": {},
-  "clips": {},
+  "clips": {
+    "AltruisticVenomousVelociraptorSpicyBoy-ECiYgUQC2M1vchxM": {
+      "art": "archiv",
+      "asset_url": null,
+      "erstellt": "2026-10-11T20:16:00+00:00",
+      "gemeldet_am": "2026-12-09T10:33:10.856896+00:00",
+      "heiss": false,
+      "login": "trymacs",
+      "moment": "2896816435@4205",
+      "status": "fehler",
+      "titel": "angepfiffen",
+      "views": 22960
+    },
+    "EntertainingQuaintPresidentCharlieBitMe-RyM-PiWnUGsg7JxY": {
+      "art": "archiv",
+      "asset_url": null,
+      "erstellt": "2026-10-19T20:41:07+00:00",
+      "gemeldet_am": "2026-12-09T10:33:10.856896+00:00",
+      "heiss": false,
+      "login": "trymacs",
+      "moment": "2905104647@634",
+      "status": "fehler",
+      "titel": "Lob an Korko",
+      "views": 17316
+    },
+    "ObeseStrongChowderKappa-nxM-PAK5Y3umCcSY": {
+      "art": "archiv",
+      "asset_url": null,
+      "erstellt": "2026-10-11T11:17:34+00:00",
+      "gemeldet_am": "2026-12-09T10:33:10.856896+00:00",
+      "heiss": false,
+      "login": "trymacs",
+      "moment": "2896816435@3128",
+      "status": "fehler",
+      "titel": "der heulende titan hjahaaha",
+      "views": 11813
+    }
+  },
   "live_zuletzt": {},
   "meldungen": {}
 }
