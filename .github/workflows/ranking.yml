@@ -1,0 +1,67 @@
+name: ranking
+
+on:
+  workflow_dispatch:
+    inputs:
+      ranking_id:
+        description: Ranking-ID aus dem Vorschlag
+        required: true
+        type: string
+      auswahl:
+        description: Auswahl als JSON (Liste aus clip und kurztitel, Platz 5 bis 1)
+        required: true
+        type: string
+
+# Ein Lauf nach dem anderen, nie abbrechen: Doppelklicks im Worker koennen zwei Laeufe ausloesen.
+concurrency:
+  group: ranking
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  ranking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Ranking-ID pruefen
+        env:
+          RANKING_ID: ${{ inputs.ranking_id }}
+        run: |
+          if ! [[ "$RANKING_ID" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "Ungueltige ranking_id" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      # Der Zustand wird erst hier geladen, also nach dem Warten in der Concurrency-Gruppe:
+      # ein zweiter Lauf sieht so den Stand des ersten.
+      - uses: actions/checkout@v4
+        with:
+          ref: zustand
+          path: zustand
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: huggingface-whisper-medium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt
+      - name: Ranking rendern
+        env:
+          RANKING_ID: ${{ inputs.ranking_id }}
+          AUSWAHL: ${{ inputs.auswahl }}
+          NTFY_KANAL: ${{ secrets.NTFY_KANAL }}
+          FREIGABE_SECRET: ${{ secrets.FREIGABE_SECRET }}
+          WORKER_URL: ${{ vars.WORKER_URL }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          ZUSTAND_DIR: zustand
+        timeout-minutes: 25
+        run: python -m clips.ranking "$RANKING_ID" "$AUSWAHL"
+      - name: Zustand sichern
+        if: always()
+        run: tools/zustand_push.sh zustand "Zustand aktualisiert (Ranking)"
