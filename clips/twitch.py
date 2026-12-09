@@ -15,9 +15,9 @@ def _rfc3339(zeit: datetime) -> str:
 
 class Twitch:
     def __init__(self, client_id: str, client_secret: str, session: requests.Session | None = None):
-        # Mitkopierter Leerraum aus Secrets fuehrt sonst zu "invalid client".
-        self._client_id = client_id.strip()
-        self._client_secret = client_secret.strip()
+        # Leerraum und BOM (PowerShell-Pipe) aus Secrets fuehren sonst zu "invalid client".
+        self._client_id = client_id.strip().lstrip("\ufeff").strip()
+        self._client_secret = client_secret.strip().lstrip("\ufeff").strip()
         self._session = session or requests.Session()
         self._token: str | None = None
 
