@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -20,6 +20,7 @@ class Config:
     tiktok_limit_24h: int = 5
     live_nachlauf_min: int = 120
     fenster_stunden: int = 6
+    llm_modelle: list[str] = field(default_factory=list)
 
 
 _PFLICHT = ("login", "name", "min_views_per_minute", "min_views")
@@ -49,4 +50,5 @@ def load_config(pfad: str | Path) -> Config:
         for k in ("archiv_pro_tag", "tiktok_limit_24h", "live_nachlauf_min", "fenster_stunden")
         if k in roh
     }
-    return Config(streamers=streamers, **optionen)
+    llm_modelle = [str(m) for m in (roh.get("llm_modelle") or [])]
+    return Config(streamers=streamers, llm_modelle=llm_modelle, **optionen)

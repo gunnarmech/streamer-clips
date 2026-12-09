@@ -22,3 +22,11 @@ def test_fehlendes_pflichtfeld(tmp_path):
     )
     with pytest.raises(ValueError, match="min_views"):
         load_config(p)
+
+
+def test_config_llm_modelle(tmp_path):
+    p = tmp_path / "s.yml"
+    p.write_text("llm_modelle:\n  - a/b:free\n  - c/d:free\nstreamers: []\n", encoding="utf-8")
+    assert load_config(p).llm_modelle == ["a/b:free", "c/d:free"]
+    p.write_text("streamers: []\n", encoding="utf-8")
+    assert load_config(p).llm_modelle == []
