@@ -5,7 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from clips.schnitt import filtergraph, passende_groesse, rendern, titel_zeilen
+from clips.gesicht import Box
+from clips.schnitt import (
+    filtergraph,
+    filtergraph_layout,
+    passende_groesse,
+    rendern,
+    titel_zeilen,
+)
 from clips.untertitel import Wort, ass_text
 
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
@@ -160,3 +167,60 @@ def test_immer_zu_gross_fehler(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="64 MB"):
         rendern(tmp_path / "q.mp4", tmp_path / "o.mp4", "Titel", None)
     assert len(aufrufe) == 2
+
+
+def test_layout_graph_facecam(tmp_path):
+    gr = filtergraph_layout(
+        "facecam", [Box(1500, 600, 480, 426), Box(400, 190, 1080, 960)],
+        ["Trymacs Feinschmecker"], None, FONTS, tmp_path,
+    )
+    assert "vstack" in gr and "crop=480:426:1500:600" in gr and gr.endswith("[out]")
+    assert "textfile=" in gr and "expansion=none" in gr
+
+
+def test_layout_graph_eine_ohne_titel(tmp_path):
+    gr = filtergraph_layout("eine", [Box(600, 0, 608, 1080)], [], None, FONTS, tmp_path)
+    assert "scale=1080:1920" in gr and "drawtext" not in gr
+
+
+def test_layout_graph_breit_ueberschrift_oberhalb(tmp_path):
+    gr = filtergraph_layout("breit", [], ["Kroko Grund"], None, FONTS, tmp_path)
+    assert "boxblur" in gr and "drawtext" in gr
+
+
+def test_layout_graph_mit_untertitel(tmp_path):
+    gr = filtergraph_layout("eine", [Box(600, 0, 608, 1080)], ["A"], tmp_path / "x.ass", FONTS, tmp_path)
+    assert gr.index("drawtext") < gr.index("subtitles=") and gr.endswith("[out]")
+
+
+@pytest.mark.skipif(ffmpeg_pfad() is None, reason="kein ffmpeg")
+def test_layout_render_echt(tmp_path):
+    ff = ffmpeg_pfad()
+    quelle = tmp_path / "q.mp4"
+    quelle_erzeugen(ff, quelle, True)
+    ziel = tmp_path / "out.mp4"
+    rendern(quelle, ziel, None, None, ffmpeg=ff, art="zwei",
+            ausschnitte=[Box(100, 100, 540, 480), Box(1200, 100, 540, 480)],
+            ueberschrift="Stilles Hallo")
+    assert re.search(r"Video:.*\b1080x1920\b", info(ff, ziel))
+
+
+@pytest.mark.skipif(ffmpeg_pfad() is None, reason="kein ffmpeg")
+def test_layout_render_sonderzeichen(tmp_path):
+    ff = ffmpeg_pfad()
+    quelle = tmp_path / "q.mp4"
+    quelle_erzeugen(ff, quelle, False)
+    ziel = tmp_path / "out.mp4"
+    rendern(quelle, ziel, None, None, ffmpeg=ff, art="eine",
+            ausschnitte=[Box(656, 0, 608, 1080)], ueberschrift="Max' Plan: 100% 😂 Übel")
+    assert ziel.exists()
+
+
+@pytest.mark.skipif(ffmpeg_pfad() is None, reason="kein ffmpeg")
+def test_layout_render_breit_mit_ueberschrift(tmp_path):
+    ff = ffmpeg_pfad()
+    quelle = tmp_path / "q.mp4"
+    quelle_erzeugen(ff, quelle, False)
+    ziel = tmp_path / "out.mp4"
+    rendern(quelle, ziel, None, None, ffmpeg=ff, ueberschrift="Kroko Grund")
+    assert re.search(r"Video:.*\b1080x1920\b", info(ff, ziel))

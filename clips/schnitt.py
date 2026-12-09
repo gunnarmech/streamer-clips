@@ -4,6 +4,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from clips.gesicht import Box
+
 SCHRIFTDATEI = "Montserrat-ExtraBold.ttf"
 TITEL_Y = (150, 245)
 MAX_GROESSE = 78
@@ -11,6 +13,9 @@ MIN_GROESSE = 48
 MAX_BYTES = 64 * 1024 * 1024
 CRF = 21
 CRF_KLEIN = 26
+UEBERSCHRIFT_MITTE = 960
+UEBERSCHRIFT_BREIT_UNTEN = 630
+ZEILENABSTAND = 1.15
 
 
 def _lesbar(text: str) -> str:
@@ -121,18 +126,96 @@ def _lauf(cmd: list[str]) -> None:
         raise RuntimeError(f"ffmpeg fehlgeschlagen: {ergebnis.stderr[-800:]}")
 
 
+def _ueberschrift_drawtexts(
+    art: str, zeilen: list[str], fonts_dir: Path, textdir: Path
+) -> list[str]:
+    """Drawtext-Stufen der Ueberschrift; Block um UEBERSCHRIFT_MITTE zentriert, bei breit
+    mit Unterkante bei UEBERSCHRIFT_BREIT_UNTEN."""
+    if not zeilen:
+        return []
+    angepasst = [passende_groesse(z, fonts_dir) for z in zeilen]
+    hoehen = [g * ZEILENABSTAND for _, g in angepasst]
+    gesamt = sum(hoehen)
+    if art == "breit":
+        oben = UEBERSCHRIFT_BREIT_UNTEN - gesamt
+    else:
+        oben = UEBERSCHRIFT_MITTE - gesamt / 2
+    schrift = _pfad(fonts_dir / SCHRIFTDATEI)
+    stufen = []
+    for i, ((zeile, groesse), hoehe) in enumerate(zip(angepasst, hoehen)):
+        datei = textdir / f"ueberschrift{i}.txt"
+        datei.write_text(zeile, encoding="utf-8")
+        y = round(oben + (hoehe - groesse) / 2)
+        stufen.append(
+            f"drawtext=fontfile={schrift}:textfile={_pfad(datei)}:fontsize={groesse}"
+            f":expansion=none:fontcolor=white:borderw=6:bordercolor=black"
+            f":x=(w-text_w)/2:y={y}"
+        )
+        oben += hoehe
+    return stufen
+
+
+def filtergraph_layout(
+    art: str,
+    ausschnitte: list[Box],
+    zeilen: list[str],
+    ass_pfad: Path | None,
+    fonts_dir: Path,
+    textdir: Path,
+) -> str:
+    """Filtergraph je Layout (Ausgabe [out]); breit ist der unscharfe Hintergrund."""
+    if art in ("facecam", "zwei"):
+        o, u = ausschnitte
+        kern = (
+            "[0:v]split=2[a][b];"
+            f"[a]crop={o.w}:{o.h}:{o.x}:{o.y},scale=1080:960,setsar=1[oben];"
+            f"[b]crop={u.w}:{u.h}:{u.x}:{u.y},scale=1080:960,setsar=1[unten];"
+            "[oben][unten]vstack"
+        )
+    elif art == "eine":
+        k = ausschnitte[0]
+        kern = f"[0:v]crop={k.w}:{k.h}:{k.x}:{k.y},scale=1080:1920,setsar=1"
+    elif art == "breit":
+        kern = (
+            "[0:v]split[a][b];"
+            "[a]scale=-2:1920,crop=1080:1920,boxblur=40:3,eq=brightness=-0.08[bg];"
+            "[b]scale=1080:-2[fg];"
+            "[bg][fg]overlay=(W-w)/2:(H-h)/2"
+        )
+    else:
+        raise ValueError(f"unbekannte Art: {art}")
+    stufen = _ueberschrift_drawtexts(art, zeilen, fonts_dir, textdir)
+    if ass_pfad is not None:
+        stufen.append(f"subtitles={_pfad(ass_pfad)}:fontsdir={_pfad(fonts_dir)}")
+    if stufen:
+        kern += "," + ",".join(stufen)
+    return kern + "[out]"
+
+
 def rendern(
     quelle: Path,
     ziel: Path,
     titel: str | None,
     ass_pfad: Path | None,
     ffmpeg: str = "ffmpeg",
+    art: str = "breit",
+    ausschnitte: list[Box] | None = None,
+    ueberschrift: str | None = None,
 ) -> None:
     """Rendert unter MAX_BYTES; ist das Ergebnis zu gross, einmal mit crf 26 neu.
-    Ohne titel (None oder leer) kommt kein Titel ins Bild."""
+    Ohne titel (None oder leer) kommt kein Titel ins Bild. Mit ueberschrift oder
+    einem anderen art als "breit" wird der Layout-Graph benutzt."""
     fonts_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
     with tempfile.TemporaryDirectory(prefix="schnitt-") as tmp:
-        graph = filtergraph(titel_zeilen(titel) if titel else [], ass_pfad, fonts_dir, Path(tmp))
+        if ueberschrift is not None or art != "breit":
+            zeilen = titel_zeilen(ueberschrift) if ueberschrift else []
+            graph = filtergraph_layout(
+                art, ausschnitte or [], zeilen, ass_pfad, fonts_dir, Path(tmp)
+            )
+        else:
+            graph = filtergraph(
+                titel_zeilen(titel) if titel else [], ass_pfad, fonts_dir, Path(tmp)
+            )
         _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF))
         if Path(ziel).stat().st_size > MAX_BYTES:
             _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF_KLEIN))
