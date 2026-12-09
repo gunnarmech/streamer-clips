@@ -62,3 +62,10 @@ def test_lautheit_ohne_ton():
     container.__enter__.return_value = container
     with patch("clips.kern.av.open", return_value=container):
         assert kern.lautheit(Path("x.mp4")) == []
+
+
+def test_kern_nichtganzzahlige_dauer_spitze_am_ende():
+    laut = [0.1] * 100 + [1.0] * 20
+    start, ende = kern.kern_fenster(laut, [], 11.96, 8.0)
+    assert 0.0 <= start and ende <= 11.96
+    assert abs((ende - start) - 8.0) < 1e-6

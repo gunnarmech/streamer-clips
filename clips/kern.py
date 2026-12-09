@@ -58,7 +58,7 @@ def kern_fenster(
     n = max(1, int(round(fenster / TAKT)))
     gesamt = len(lautheit)
     summe = np.concatenate(([0.0], np.cumsum(lautheit)))
-    letzter = max(0, int(round((dauer - fenster) / TAKT)))
+    letzter = max(0, int((dauer - fenster) / TAKT + 1e-9))
     bester, beste_wertung = 0, -1.0
     starts = [w.start for w in woerter]
     for i in range(letzter + 1):
@@ -68,7 +68,7 @@ def kern_fenster(
         wertung += WORT_GEWICHT * sum(1 for s in starts if von <= s < bis)
         if wertung > beste_wertung + 1e-9:
             bester, beste_wertung = i, wertung
-    start = bester * TAKT
+    start = min(bester * TAKT, dauer - fenster)
     ende = start + fenster
 
     ziel = _naechster([w.start for w in woerter], start)
@@ -79,7 +79,7 @@ def kern_fenster(
     if ziel is not None and start < ziel <= dauer:
         if abs(ziel - ende) <= MAX_VERSCHIEBUNG and KERN_MIN <= ziel - start <= KERN_MAX:
             ende = ziel
-    return (start, ende)
+    return (max(0.0, start), min(ende, dauer))
 
 
 def spitzen(
