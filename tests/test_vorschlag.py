@@ -3,18 +3,29 @@ from datetime import datetime, timedelta, timezone
 from clips import vorschlag
 from clips.config import Config, Streamer
 from clips.modell import Clip
+from clips.moment import Bewertung
 from clips.vorschlag import FORMATE, auswaehlen, formattitel, naechstes_format, verbraucht
 from clips.zustand import Zustand
 
 JETZT = datetime(2026, 12, 9, 14, 0, tzinfo=timezone.utc)
 
 
-def kand(nr, views, kategorie="rage", gesicht=None, spitzen=(), dauer=30.0, start=0.0, ende=12.0):
-    return {
+def kand(nr, views, kategorie="rage", punkte=8, verstaendlich=True, dauer=30.0, start=0.0, ende=14.0,
+         jahr=None):
+    k = {
         "id": f"k{nr}", "titel": f"Titel {nr}", "views": views, "thumbnail_url": "",
         "dauer": dauer, "kurztitel": f"Kurz {nr}", "kategorie": kategorie,
-        "start": start, "ende": ende, "spitzen": list(spitzen), "gesicht": gesicht,
+        "punkte": punkte, "verstaendlich": verstaendlich, "worum": "es geht um etwas",
+        "kontext_start": start, "moment": (start + ende) / 2, "reaktion_ende": ende - 1.0,
+        "start": start, "ende": ende, "layout": {"art": "breit", "gesichter": [], "spannen": []},
     }
+    if jahr is not None:
+        k["jahr"] = jahr
+    return k
+
+
+def k_mit_punkten(punkte, kategorie="rage", **kw):
+    return [kand(i, 100 * (i + 1), kategorie=kategorie, punkte=p, **kw) for i, p in enumerate(punkte)]
 
 
 def clip(nr, views, created=None):
@@ -38,20 +49,30 @@ class FakeTwitch:
 
 
 class Rufe:
-    def __init__(self):
+    def __init__(self, punkte=8):
         self.analysiert = []
+        self.bewertet = []
         self.gemeldet = []
         self.hinweise = []
+        self.punkte = punkte
 
     def analysieren(self, c, ohne=()):
         self.analysiert.append(c.id)
         if c.id in ohne:
             return None
-        return {"start": 0.0, "ende": 12.0, "spitzen": [], "gesicht": None,
-                "dauer": c.duration, "text": ""}
+        return {"dauer": c.duration, "woerter": [], "spitzen": [],
+                "layout": {"art": "breit", "gesichter": [], "spannen": []}}
 
-    def einschaetzen(self, clips):
-        return {c["id"]: {"kategorie": "rage", "kurztitel": f"K {c['id']}"} for c in clips}
+    def bewerten(self, clips):
+        self.bewertet.append([c["id"] for c in clips])
+        punkte = self.punkte(clips) if callable(self.punkte) else {c["id"]: self.punkte for c in clips}
+        return {
+            c["id"]: Bewertung(
+                punkte[c["id"]], True, "es geht um etwas", f"Kurz {c['id']}", "rage",
+                2.0, 8.0, 12.0, "",
+            )
+            for c in clips
+        }
 
 
 def lauf(liste, z=None, now=JETZT, ohne=(), rufe=None):
@@ -60,7 +81,7 @@ def lauf(liste, z=None, now=JETZT, ohne=(), rufe=None):
     cfg = Config(streamers=[Streamer("trymacs", "Trymacs", 1.0, 1)])
     z = vorschlag.lauf(
         cfg, FakeTwitch(liste), z, now,
-        lambda c: rufe.analysieren(c, ohne), rufe.einschaetzen,
+        lambda c: rufe.analysieren(c, ohne), rufe.bewerten,
         lambda i, e: rufe.gemeldet.append((i, e)),
         lambda t, x: rufe.hinweise.append((t, x)),
     )
@@ -78,7 +99,7 @@ def test_formattitel():
     assert formattitel("vergessen", "Trymacs", 3, 2023) == "Top 5 vergessene Trymacs Clips 2023"
 
 
-def test_auswahl_reihenfolge():
+def test_auswahl_reihenfolge_ersatz_und_kategorie():
     kandidaten = [kand(i, 100 * (i + 1)) for i in range(7)]
     plaetze, ersatz = auswaehlen(kandidaten, "rage", None)
     assert [k["views"] for k in plaetze] == [300, 400, 500, 600, 700]
@@ -88,25 +109,51 @@ def test_auswahl_reihenfolge():
     assert all(k["kategorie"] == "rage" for k in plaetze + ersatz)
 
 
-def test_auswahl_ersatz_hoechstens_drei():
-    plaetze, ersatz = auswaehlen([kand(i, i + 1) for i in range(12)], "rage", None)
-    assert len(plaetze) == 5 and len(ersatz) == 3
+def test_auswahl_nur_ueber_schwelle_und_verstaendlich():
+    kandidaten = k_mit_punkten([9, 9, 9, 9, 6, 6, 9])
+    kandidaten[6]["verstaendlich"] = False
+    assert auswaehlen(kandidaten, "rage", None) is None
+    kandidaten[6]["verstaendlich"] = True
+    assert auswaehlen(kandidaten, "rage", None) is not None
 
 
-def test_auswahl_gesicht_pflicht():
-    kandidaten = [kand(i, 1000 - i) for i in range(5)]
-    kandidaten.append(kand(5, 10, gesicht=[1, 2, 3, 4], spitzen=[5.0]))
-    plaetze, _ = auswaehlen(kandidaten, "rage", None)
-    assert "k5" in [k["id"] for k in plaetze]
-    assert len(plaetze) == 5
-    assert [k["views"] for k in plaetze] == sorted(k["views"] for k in plaetze)
+def test_auswahl_plaetze_nach_punkten_platz1_zuletzt():
+    p, _ = auswaehlen(k_mit_punkten([9, 7, 8, 10, 7]), "momente", None)
+    assert [k["punkte"] for k in p] == [7, 7, 8, 9, 10]
 
 
-def test_auswahl_momente_bevorzugt_gesicht():
-    kandidaten = [kand(i, 1000 - i, kategorie=None) for i in range(5)]
-    kandidaten += [kand(5 + i, 10 + i, kategorie=None, gesicht=[1, 2, 3, 4]) for i in range(5)]
-    plaetze, _ = auswaehlen(kandidaten, "momente", None)
-    assert {k["id"] for k in plaetze} == {f"k{5 + i}" for i in range(5)}
+def test_auswahl_gleichstand_nach_views():
+    kandidaten = [kand(i, v, punkte=8) for i, v in enumerate([500, 100, 300, 200, 400, 600])]
+    p, ersatz = auswaehlen(kandidaten, "momente", None)
+    assert [k["views"] for k in p] == [200, 300, 400, 500, 600]
+    assert [k["views"] for k in ersatz] == [100]
+
+
+def test_auswahl_jahresformat_nach_views_trotz_punkten():
+    views = [500, 100, 300, 200, 400, 600]
+    kandidaten = [kand(i, v, punkte=7 + i % 3, jahr=2023) for i, v in enumerate(views)]
+    p, _ = auswaehlen(kandidaten, "meistgesehen", 2023)
+    assert [k["views"] for k in p] == sorted(k["views"] for k in p)
+    assert [k["views"] for k in p] == [200, 300, 400, 500, 600]
+
+
+def test_auswahl_tauscht_kurzen_gegen_laengeren_wenn_summe_zu_klein():
+    # Die fuenf punktbesten haben je 11 s (dauer 11, kein Platz), Nr. 6 hat 20 s: 4 x 11 + 20 reicht
+    kurz = [kand(i, 100 + i, punkte=10, dauer=11.0, ende=11.0) for i in range(5)]
+    lang = kand(5, 100, punkte=8, dauer=30.0, start=0.0, ende=20.0)
+    assert auswaehlen(kurz, "rage", None) is None
+    p, _ = auswaehlen(kurz + [lang], "rage", None)
+    assert "k5" in [k["id"] for k in p]
+    assert len(p) == 5
+
+
+def test_auswahl_ersatz_nur_ueber_schwelle_hoechstens_drei():
+    kandidaten = k_mit_punkten([9, 9, 9, 9, 9, 8, 8, 8, 8, 6, 6])
+    p, ersatz = auswaehlen(kandidaten, "rage", None)
+    assert len(p) == 5 and len(ersatz) == 3
+    assert all(k["punkte"] >= 7 for k in ersatz)
+    p, ersatz = auswaehlen(k_mit_punkten([9, 9, 9, 9, 9, 8, 6, 6]), "rage", None)
+    assert len(ersatz) == 1
 
 
 def test_auswahl_jahr_und_zu_wenig():
@@ -120,7 +167,7 @@ def test_auswahl_jahr_und_zu_wenig():
 
 
 def test_auswahl_laenge_unmoeglich():
-    kurz = [kand(i, 100 + i, dauer=10.0) for i in range(5)]  # 5 x 10 s = 50 s < 61 s
+    kurz = [kand(i, 100 + i, dauer=10.0, ende=10.0) for i in range(5)]  # 5 x 10 s = 50 s < 61,5 s
     assert auswaehlen(kurz, "rage", None) is None
 
 
@@ -177,10 +224,7 @@ def test_lauf_legt_eintrag_an_und_meldet():
     assert e["erstellt"] == JETZT.isoformat()
     assert len(e["plaetze"]) == 5 and len(e["ersatz"]) == 2
     assert [k["views"] for k in e["plaetze"]] == sorted(k["views"] for k in e["plaetze"])
-    assert set(e["plaetze"][0]) == {
-        "id", "titel", "views", "thumbnail_url", "dauer", "kurztitel", "kategorie",
-        "start", "ende", "spitzen", "gesicht",
-    }
+    assert set(e["plaetze"][0]) == set(vorschlag.GESPEICHERT)
     assert rufe.gemeldet == [(ranking_id, e)]
 
 
@@ -242,7 +286,7 @@ def test_melden_fehler_wird_fehler_mit_hinweis():
 
     z = vorschlag.lauf(
         cfg, FakeTwitch([clip(i, 100 + i) for i in range(7)]), Zustand(), JETZT,
-        rufe.analysieren, rufe.einschaetzen, kaputt, lambda t, x: rufe.hinweise.append((t, x)),
+        rufe.analysieren, rufe.bewerten, kaputt, lambda t, x: rufe.hinweise.append((t, x)),
     )
     assert next(iter(z.rankings.values()))["status"] == "fehler"
     assert len(rufe.hinweise) == 1
@@ -284,9 +328,43 @@ def test_twitchfehler_je_streamer_andere_laufen_weiter():
     cfg = Config(streamers=[Streamer("kaputt", "Kaputt", 1.0, 1), Streamer("trymacs", "Trymacs", 1.0, 1)])
     z = vorschlag.lauf(
         cfg, Twitch2([clip(i, 100 + i) for i in range(7)]), Zustand(), JETZT,
-        rufe.analysieren, rufe.einschaetzen,
+        rufe.analysieren, rufe.bewerten,
         lambda i, e: rufe.gemeldet.append((i, e)), lambda t, x: rufe.hinweise.append((t, x)),
     )
     assert [e["login"] for e in z.rankings.values()] == ["trymacs"]
     assert len(rufe.gemeldet) == 1
     assert len(rufe.hinweise) == 1 and "kaputt" in rufe.hinweise[0][0]
+
+
+def test_lauf_speichert_neue_felder():
+    z, _ = lauf([clip(i, 100 + i) for i in range(7)])
+    e = next(iter(z.rankings.values()))["plaetze"][0]
+    assert {"punkte", "worum", "kontext_start", "moment", "reaktion_ende", "start", "ende", "layout"} <= e.keys()
+    assert "spitzen" not in e and "gesicht" not in e
+    assert e["layout"] == {"art": "breit", "gesichter": [], "spannen": []}
+
+
+def test_lauf_ohne_modell_kein_vorschlag_mit_hinweis():
+    rufe = Rufe()
+    rufe.bewerten = lambda clips: None
+    z, rufe = lauf([clip(i, 100 + i) for i in range(7)], rufe=rufe)
+    assert z.rankings == {}
+    assert rufe.hinweise == [("Ranking-Vorschlag ausgelassen: trymacs", "Sprachmodell nicht erreichbar")]
+    assert rufe.gemeldet == []
+
+
+def test_lauf_laedt_in_stufen_bis_genug():
+    liste = [clip(i, 1000 - i) for i in range(30)]
+    # die ersten 10 (nach Views c0 bis c9): nur 3 ueber der Schwelle; danach genug
+    rufe = Rufe(punkte=lambda clips: {c["id"]: (7 if int(c["id"][1:]) < 3 else 5 if int(c["id"][1:]) < 10 else 8)
+                                      for c in clips})
+    z, rufe = lauf(liste, rufe=rufe)
+    assert len(rufe.analysiert) == 20
+    assert len(next(iter(z.rankings.values()))["plaetze"]) == 5
+
+
+def test_lauf_hoechstens_pool_max_analysen():
+    rufe = Rufe(punkte=5)  # nie ueber der Schwelle
+    z, rufe = lauf([clip(i, 1000 - i) for i in range(60)], rufe=rufe)
+    assert len(rufe.analysiert) == vorschlag.POOL_MAX
+    assert z.rankings == {} and rufe.hinweise == []

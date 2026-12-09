@@ -3,15 +3,18 @@
 import os
 import sys
 import tempfile
+from itertools import combinations
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
 from clips import bauen as bauen_modul
-from clips import gesicht, ntfy, sprachmodell, zustand
+from clips import erkennung, layout as layout_modul, moment, ntfy, sprachmodell, zustand
 from clips.config import Config, load_config
-from clips.kern import kern_fenster, laengen_verteilen, lautheit, spitzen
+from clips.fenster import Grenzen, einpassen, grundfenster
+from clips.kern import lautheit, spitzen
 from clips.modell import Clip
+from clips.moment import Bewertung
 from clips.signatur import ranking_url
 from clips.suche import CONFIG_PFAD, ENV_NAMEN, hinweis_senden, umgebung_oder_ende
 from clips.twitch import Twitch
@@ -24,13 +27,13 @@ JAHRESFORMATE = ("meistgesehen", "vergessen")
 UNTERGRENZE_JAHR = 2016
 PLAETZE = 5
 MAX_ERSATZ = 3
-POOL_ALLGEMEIN = 20  # so viele Clips werden fuer Kategorie- und Momente-Formate analysiert
-POOL_JAHR = PLAETZE + MAX_ERSATZ
-KERN_LAENGE = 12.0
-TEXT_MAX = 600
+STUFE = 10  # so viele neue Clips werden je Stufe analysiert und bewertet
+POOL_MAX = 40  # hoechstens so viele Analysen je Streamer und Lauf
+SCHWELLE = 7  # ab dieser Punktzahl kommt ein Clip in Frage
+SUCHE_MAX = 12  # unter so vielen Kandidaten werden Fuenferkombinationen gesucht
 GESPEICHERT = (
     "id", "titel", "views", "thumbnail_url", "dauer", "kurztitel", "kategorie",
-    "start", "ende", "spitzen", "gesicht",
+    "punkte", "worum", "kontext_start", "moment", "reaktion_ende", "start", "ende", "layout",
 )
 
 _TITEL = {
@@ -74,41 +77,45 @@ def naechstes_format(z: Zustand, login: str, voll: dict[str, bool]) -> str | Non
     return next((f for f in _reihenfolge(z, login) if voll.get(f)), None)
 
 
-def _zoomfaehig(k: dict) -> bool:
-    return bool(k.get("gesicht")) and bool(k.get("spitzen"))
+def _grenzen(k: dict) -> Grenzen:
+    return Grenzen(k["start"], k["ende"], k["kontext_start"], k["reaktion_ende"], k["dauer"])
 
 
 def auswaehlen(
     kandidaten: list[dict], format: str, jahr: int | None
 ) -> tuple[list[dict], list[dict]] | None:
+    """Fuenf Clips, deren Fenster sich auf die Rankinglaenge einpassen lassen, plus Ersatz.
+
+    Plaetze aufsteigend: Index 0 ist Platz 5, der letzte Platz 1."""
+    pool = [k for k in kandidaten if k["punkte"] >= SCHWELLE and k.get("verstaendlich", True)]
     if format in sprachmodell.KATEGORIEN:
-        pool = [k for k in kandidaten if k.get("kategorie") == format]
-    elif format == "momente":
-        pool = list(kandidaten)
-    else:
+        pool = [k for k in pool if k.get("kategorie") == format]
+    elif format in JAHRESFORMATE:
         # "jahr" ist nur im Lauf gesetzt; ohne Angabe gilt der Kandidat als passend.
-        pool = [k for k in kandidaten if k.get("jahr", jahr) == jahr]
-    pool.sort(key=lambda k: -k["views"])
-    if format == "momente":
-        pool.sort(key=lambda k: k.get("gesicht") is None)  # stabil: Gesicht zuerst, je Gruppe nach Views
+        pool = [k for k in pool if k.get("jahr", jahr) == jahr]
+    nach_jahr = format in JAHRESFORMATE
+
+    def rang(k: dict) -> tuple:
+        return (-k["views"],) if nach_jahr else (-k["punkte"], -k["views"])
+
+    pool.sort(key=rang)
     if len(pool) < PLAETZE:
         return None
-    plaetze, rest = pool[:PLAETZE], pool[PLAETZE:]
-    if not any(_zoomfaehig(k) for k in plaetze):
-        extra = next((k for k in rest if _zoomfaehig(k)), None)
-        if extra is not None:
-            schwaechster = min(plaetze, key=lambda k: k["views"])
-            plaetze[plaetze.index(schwaechster)] = extra
-            rest.remove(extra)
-            rest.append(schwaechster)
-    plaetze.sort(key=lambda k: k["views"])
-    ersatz = sorted(rest, key=lambda k: -k["views"])[:MAX_ERSATZ]
-    verteilt = laengen_verteilen(
-        [k["dauer"] for k in plaetze], [k["ende"] - k["start"] for k in plaetze]
-    )
-    if verteilt is None:
-        return None
-    return plaetze, ersatz
+    suche = pool[:SUCHE_MAX]
+
+    def summe(kombi: tuple[int, ...]) -> tuple:
+        views = sum(suche[i]["views"] for i in kombi)
+        if nach_jahr:
+            return (-views, kombi)
+        return (-sum(suche[i]["punkte"] for i in kombi), -views, kombi)
+
+    for kombi in sorted(combinations(range(len(suche)), PLAETZE), key=summe):
+        if einpassen([_grenzen(suche[i]) for i in kombi]) is None:
+            continue
+        plaetze = sorted((suche[i] for i in kombi), key=rang, reverse=True)
+        ersatz = [k for i, k in enumerate(pool) if i not in kombi][:MAX_ERSATZ]
+        return plaetze, ersatz
+    return None
 
 
 def _gespeichert(k: dict) -> dict:
@@ -119,10 +126,14 @@ def meldung_vorschlag(eintrag: dict) -> tuple[str, str]:
     return f"Ranking-Vorschlag: {eintrag['titel']}", "5 Clips, tippen zum Anpassen und Rendern"
 
 
+class _OhneModell(Exception):
+    """Das Sprachmodell hat beim ersten Aufruf eines Streamers nichts geliefert."""
+
+
 def lauf(
     cfg: Config, twitch, z: Zustand, now: datetime,
     analysieren: Callable[[Clip], dict | None],
-    einschaetzen: Callable[[list[dict]], dict[str, dict]],
+    bewerten: Callable[[list[dict]], dict[str, Bewertung] | None],
     melden: Callable[[str, dict], None],
     hinweis: Callable[[str, str], None],
 ) -> Zustand:
@@ -137,39 +148,62 @@ def lauf(
         user_id = twitch.user_id(s.login)
         belegt = verbraucht(z)
         bekannt: dict[str, dict | None] = {}
+        analysen = 0
+        bewertet = False
 
         def unverbraucht(von: datetime, bis: datetime) -> list[Clip]:
             clips = twitch.clips(user_id, s.login, von, bis, limit=100)
             return sorted((c for c in clips if c.id not in belegt), key=lambda c: -c.view_count)
 
         def bereit(clips: list[Clip]) -> list[dict]:
-            neu: list[dict] = []
-            for c in clips:
-                if c.id in bekannt:
-                    continue
+            """Analysiert und bewertet die noch unbekannten Clips (im Rahmen von POOL_MAX)."""
+            nonlocal analysen, bewertet
+            offen = [c for c in clips if c.id not in bekannt][: max(0, POOL_MAX - analysen)]
+            roh: dict[str, tuple[Clip, dict]] = {}
+            for c in offen:
+                analysen += 1
                 try:
                     a = analysieren(c)
                 except Exception as fehler:
                     # Ein kaputter Clip darf den Vorschlag nicht kippen; Logzeile ohne Inhalte.
                     print(f"Analyse fehlgeschlagen: {c.id}: {type(fehler).__name__}", file=sys.stderr)
                     a = None
-                if a is None:
-                    bekannt[c.id] = None
-                    continue
-                bekannt[c.id] = {
-                    "id": c.id, "titel": c.title, "views": c.view_count,
-                    "thumbnail_url": c.thumbnail_url, "dauer": a["dauer"],
-                    "start": a["start"], "ende": a["ende"], "spitzen": a["spitzen"],
-                    "gesicht": a["gesicht"], "text": a.get("text", ""),
-                    "jahr": c.created_at.year,
-                }
-                neu.append(bekannt[c.id])
-            if neu:
-                for clip_id, e in einschaetzen(neu).items():
-                    if bekannt.get(clip_id) is not None:
-                        bekannt[clip_id]["kategorie"] = e.get("kategorie")
-                        bekannt[clip_id]["kurztitel"] = e.get("kurztitel")
-            return [bekannt[c.id] for c in clips if bekannt[c.id] is not None]
+                bekannt[c.id] = None
+                if a is not None:
+                    roh[c.id] = (c, a)
+            if roh:
+                bewertungen = bewerten([
+                    {"id": c.id, "titel": c.title, "dauer": a["dauer"], "woerter": a["woerter"],
+                     "spitzen": a["spitzen"], "streamer": s.name}
+                    for c, a in roh.values()
+                ])
+                if bewertungen is None and not bewertet:
+                    raise _OhneModell
+                bewertet = True
+                for clip_id, (c, a) in roh.items():
+                    b = (bewertungen or {}).get(clip_id)
+                    g = grundfenster(b, a["woerter"], a["dauer"]) if b is not None else None
+                    if b is None or g is None:
+                        continue
+                    bekannt[clip_id] = {
+                        "id": c.id, "titel": c.title, "views": c.view_count,
+                        "thumbnail_url": c.thumbnail_url, "dauer": a["dauer"],
+                        "kurztitel": b.kurztitel, "kategorie": b.kategorie,
+                        "punkte": b.punkte, "verstaendlich": b.verstaendlich, "worum": b.worum,
+                        "kontext_start": b.kontext_start, "moment": b.moment,
+                        "reaktion_ende": b.reaktion_ende, "start": g.start, "ende": g.ende,
+                        "layout": a["layout"], "jahr": c.created_at.year,
+                    }
+            return [bekannt[c.id] for c in clips if bekannt.get(c.id) is not None]
+
+        def stufenweise(clips: list[Clip], format: str, jahr: int | None):
+            """Laedt in Stufen nach, bis auswaehlen ein Ergebnis liefert oder nichts mehr da ist."""
+            n = 0
+            while True:
+                n = min(n + STUFE, len(clips))
+                ergebnis = auswaehlen(bereit(clips[:n]), format, jahr)
+                if ergebnis is not None or n >= len(clips) or analysen >= POOL_MAX:
+                    return ergebnis
 
         def fenster(jahr: int) -> tuple[datetime, datetime]:
             return (
@@ -177,40 +211,44 @@ def lauf(
                 min(datetime(jahr + 1, 1, 1, tzinfo=timezone.utc), now),
             )
 
-        allgemein: list[dict] | None = None
+        allgemein: list[Clip] | None = None
 
-        def allgemeiner_pool() -> list[dict]:
+        def allgemeine_clips() -> list[Clip]:
             nonlocal allgemein
             if allgemein is None:
                 clips: list[Clip] = []
                 jahr = now.year
-                while len(clips) < POOL_ALLGEMEIN and jahr >= UNTERGRENZE_JAHR:
+                while len(clips) < POOL_MAX and jahr >= UNTERGRENZE_JAHR:
                     clips += unverbraucht(*fenster(jahr))
                     jahr -= 1
-                allgemein = bereit(clips[:POOL_ALLGEMEIN])
+                allgemein = clips[:POOL_MAX]
             return allgemein
 
         def jahres_auswahl(format: str):
             jahr = now.year if format == "meistgesehen" else now.year - 2
-            while jahr >= UNTERGRENZE_JAHR:
+            while jahr >= UNTERGRENZE_JAHR and analysen < POOL_MAX:
                 clips = unverbraucht(*fenster(jahr))
                 if len(clips) >= PLAETZE:
-                    ergebnis = auswaehlen(bereit(clips[:POOL_JAHR]), format, jahr)
+                    ergebnis = stufenweise(clips, format, jahr)
                     if ergebnis is not None:
                         return ergebnis, jahr
                 jahr -= 1
             return None
 
         gewaehlt = None
-        for f in _reihenfolge(z, s.login):
-            if f in JAHRESFORMATE:
-                treffer = jahres_auswahl(f)
-                ergebnis, jahr = treffer if treffer else (None, None)
-            else:
-                ergebnis, jahr = auswaehlen(allgemeiner_pool(), f, None), None
-            if ergebnis is not None:
-                gewaehlt = (f, jahr, ergebnis)
-                break
+        try:
+            for f in _reihenfolge(z, s.login):
+                if f in JAHRESFORMATE:
+                    treffer = jahres_auswahl(f)
+                    ergebnis, jahr = treffer if treffer else (None, None)
+                else:
+                    ergebnis, jahr = stufenweise(allgemeine_clips(), f, None), None
+                if ergebnis is not None:
+                    gewaehlt = (f, jahr, ergebnis)
+                    break
+        except _OhneModell:
+            hinweis(f"Ranking-Vorschlag ausgelassen: {s.login}", "Sprachmodell nicht erreichbar")
+            return
         if gewaehlt is None:
             return
 
@@ -258,7 +296,7 @@ def lauf(
 
 
 def analyse_echt(clip: Clip, ordner: Path) -> dict | None:
-    """Laedt den Clip und bestimmt Kernfenster, Spitzen, Gesicht und Transkripttext."""
+    """Laedt den Clip und liefert Dauer, Woerter, Lautheitsspitzen und Layout; loescht die Datei."""
     try:
         pfad = bauen_modul.laden(clip, ordner)
     except bauen_modul.DownloadFehler:
@@ -266,13 +304,16 @@ def analyse_echt(clip: Clip, ordner: Path) -> dict | None:
     try:
         woerter = transkribieren(pfad)
         laut = lautheit(pfad)
-        start, ende = kern_fenster(laut, woerter, clip.duration, KERN_LAENGE)
-        box = gesicht.finden(pfad, start, ende)
+        gruppen, breite, hoehe = erkennung.finden(pfad)
+        lay = layout_modul.einordnen(gruppen, breite, hoehe)
         return {
-            "start": start, "ende": ende, "dauer": clip.duration,
-            "spitzen": spitzen(laut, start, ende),
-            "gesicht": [box.x, box.y, box.w, box.h] if box else None,
-            "text": " ".join(w.text for w in woerter)[:TEXT_MAX],
+            "dauer": clip.duration, "woerter": woerter,
+            "spitzen": spitzen(laut, 0.0, clip.duration),
+            "layout": {
+                "art": lay.art,
+                "gesichter": [[b.x, b.y, b.w, b.h] for b in lay.gesichter],
+                "spannen": [[y0, y1] for y0, y1 in lay.spannen],
+            },
         }
     finally:
         pfad.unlink(missing_ok=True)
@@ -303,7 +344,9 @@ def main() -> None:
             lauf(
                 cfg, twitch, z, now,
                 lambda c: analyse_echt(c, Path(tmp)),
-                lambda clips: sprachmodell.einschaetzen(clips, cfg.llm_modelle, schluessel),
+                lambda clips: moment.bewerten(
+                    clips, cfg.llm_modelle, schluessel, name=clips[0].get("streamer", "")
+                ),
                 melden, hinweis_senden(env),
             )
         finally:
