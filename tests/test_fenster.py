@@ -63,10 +63,25 @@ def test_einpassen_hinten_nie_ueber_dauer():
 
 
 def test_einpassen_vorn_nie_ueber_25_s():
-    gs = [Grenzen(10.0, 30.0, 10.0, 29.0, 40.0)] * 3 + [Grenzen(0.0, 5.0, 0.0, 4.0, 40.0)] * 2
+    # Summe 56 (< 61,5); der lange Platz (24 s) darf vorn nur 1 s wachsen, hinten ist die Kappe erreicht
+    gs = [Grenzen(10.0, 34.0, 10.0, 33.0, 50.0)] + [Grenzen(5.0, 13.0, 5.0, 12.0, 40.0)] * 4
     f = einpassen(gs)
     assert f is not None
+    assert 61.5 <= summe(f) <= 89.8
     assert all(e - s <= 25.0 + 1e-9 for s, e in f)
+
+
+def test_einpassen_hebt_platz_unter_vier_sekunden_an():
+    gs = [Grenzen(5.0, 7.0, 5.0, 6.0, 30.0)] + [Grenzen(0.0, 15.0, 0.0, 14.0, 30.0)] * 4  # Summe 62
+    f = einpassen(gs)
+    assert f is not None
+    assert all(e - s >= 4.0 - 1e-9 for s, e in f)
+    assert 61.5 <= summe(f) <= 89.8
+
+
+def test_einpassen_platz_unter_vier_sekunden_nicht_erreichbar_none():
+    gs = [Grenzen(0.0, 3.0, 0.0, 2.0, 3.0)] + [Grenzen(0.0, 15.0, 0.0, 14.0, 30.0)] * 4
+    assert einpassen(gs) is None
 
 
 def test_einpassen_kuerzt_nie_vor_reaktion_ende_und_nie_hinter_kontext_start():

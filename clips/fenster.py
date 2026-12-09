@@ -81,10 +81,29 @@ def _hinten_kuerzen(fenster: list[list[float]], grenzen: list[Grenzen], ziel: fl
         f[1] -= k
 
 
+def _mindestlaenge(fenster: list[list[float]], grenzen: list[Grenzen]) -> bool:
+    """Hebt jeden Platz unter MIN_TEIL_S auf MIN_TEIL_S: erst vorn bis 0, dann hinten (Zugabe, dauer)."""
+    for f, g in zip(fenster, grenzen):
+        fehlt = MIN_TEIL_S - (f[1] - f[0])
+        if fehlt <= 0:
+            continue
+        vorn = min(f[0], fehlt)
+        f[0] -= vorn
+        fehlt -= vorn
+        if fehlt > 0:
+            hinten = min(g.ende + ENDE_ZUGABE_S, g.dauer) - f[1]
+            if hinten < fehlt - 1e-9:
+                return False
+            f[1] += fehlt
+    return True
+
+
 def einpassen(
     grenzen: list[Grenzen], min_gesamt: float = 61.5, max_gesamt: float = 89.8
 ) -> list[tuple[float, float]] | None:
     fenster = [[g.start, g.ende] for g in grenzen]
+    if not _mindestlaenge(fenster, grenzen):
+        return None
     gesamt = sum(e - s for s, e in fenster)
     if gesamt < min_gesamt:
         _verlaengern(fenster, grenzen, min_gesamt + RAND_S)
