@@ -88,3 +88,16 @@ def test_modell_aus_env(monkeypatch, tmp_path):
     untertitel.transkribieren(tmp_path / "a.mp4")
     untertitel.transkribieren(tmp_path / "a.mp4")
     assert geladen == ["medium", "small"]
+
+
+def test_begriffe_aus_yaml(tmp_path):
+    from clips.untertitel import begriffe
+    p = tmp_path / "s.yml"
+    p.write_text("whisper_begriffe:\n  - Chef Strobl\n  - ''\n  - Trymacs\n", encoding="utf-8")
+    assert begriffe(p) == ["Chef Strobl", "Trymacs"]
+    assert begriffe(tmp_path / "fehlt.yml") == []
+
+
+def test_echte_config_hat_begriffe():
+    from clips.untertitel import begriffe
+    assert "Chef Strobl" in begriffe()

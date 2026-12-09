@@ -1,5 +1,17 @@
 archiv_pro_tag: 3
 klassiker_pro_tag: 1
+# Namen und Woerter, die Whisper sonst verhoert (gehen als Vorgabe an die Spracherkennung)
+whisper_begriffe:
+  - Trymacs
+  - Chef Strobl
+  - Maxim
+  - Nici
+  - Knossi
+  - Papaplatte
+  - Rewinside
+  - Kroko
+  - Twitch
+  - Minecraft
 tiktok_limit_24h: 5
 llm_modelle:
   - nvidia/nemotron-3-ultra-550b-a55b:free

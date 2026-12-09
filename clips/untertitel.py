@@ -22,14 +22,30 @@ class Wort:
     ende: float
 
 
+BEGRIFFE_PFAD = Path(__file__).resolve().parent.parent / "streamers.yml"
+
+
+def begriffe(pfad: Path = BEGRIFFE_PFAD) -> list[str]:
+    """Namen und Woerter, die Whisper sonst verhoert (Schluessel whisper_begriffe)."""
+    try:
+        import yaml
+
+        roh = yaml.safe_load(pfad.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return []
+    return [str(b) for b in (roh.get("whisper_begriffe") or []) if str(b).strip()]
+
+
 def transkribieren(pfad: Path, modell: str | None = None) -> list[Wort]:
     name = modell or os.environ.get("WHISPER_MODELL") or "medium"
+    liste = begriffe()
     if name not in _modelle:
         from faster_whisper import WhisperModel
 
         _modelle[name] = WhisperModel(name, device="cpu", compute_type="int8")
     segmente, _ = _modelle[name].transcribe(
-        str(pfad), language="de", word_timestamps=True, vad_filter=True
+        str(pfad), language="de", word_timestamps=True, vad_filter=True,
+        initial_prompt=(", ".join(liste) + ".") if liste else None,
     )
     return [
         Wort(w.word.strip(), w.start, w.end)
