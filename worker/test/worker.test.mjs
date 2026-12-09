@@ -416,3 +416,38 @@ test("rendern-ohne-ueberschneidung-trotz-anderer-rankings", async () => {
   assert.equal(antwort.status, 200);
   assert.equal(aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL).length, 1);
 });
+
+// ---- Schluss-Review F5: Kurztitel beim Clip-Tausch ----
+
+async function auswahlVon(felder, rankings = { r1: rankingEintrag() }) {
+  const aufrufe = stubRankings(rankings);
+  const antwort = await worker.fetch(await rendernAnfrage("r1", felder), ENV);
+  assert.equal(antwort.status, 200);
+  const body = JSON.parse(aufrufe.find((a) => a.url === RANKING_DISPATCH_URL).opts.body);
+  return JSON.parse(body.inputs.auswahl);
+}
+
+test("tausch-mit-unveraendertem-kurztitel-nimmt-kurztitel-des-ersatzclips", async () => {
+  const a = await auswahlVon(gueltigeFelder({ clip_4: "e1" }));
+  assert.deepEqual(a[4], { clip: "e1", kurztitel: "Ersatz eins" });
+  assert.deepEqual(a[3], { clip: "c4", kurztitel: "Kurz c4" });
+});
+
+test("tausch-mit-eigenem-kurztitel-behaelt-eingabe", async () => {
+  const a = await auswahlVon(gueltigeFelder({ clip_4: "e1", kurz_4: "Mein Titel" }));
+  assert.deepEqual(a[4], { clip: "e1", kurztitel: "Mein Titel" });
+});
+
+test("tausch-zwischen-zeilen-nimmt-kurztitel-des-gewaehlten-clips", async () => {
+  // Zeile 0 zeigt jetzt c2, Zeile 1 zeigt c1; beide Kurztitel unveraendert aus der Zeile.
+  const a = await auswahlVon(gueltigeFelder({ clip_0: "c2", clip_1: "c1" }));
+  assert.deepEqual(a[0], { clip: "c2", kurztitel: "Kurz c2" });
+  assert.deepEqual(a[1], { clip: "c1", kurztitel: "Kurz c1" });
+});
+
+test("ersatzclip-ohne-kurztitel-behaelt-zeilentitel", async () => {
+  const r = rankingEintrag();
+  r.ersatz[0].kurztitel = null;
+  const a = await auswahlVon(gueltigeFelder({ clip_4: "e1" }), { r1: r });
+  assert.deepEqual(a[4], { clip: "e1", kurztitel: "Kurz c5" });
+});

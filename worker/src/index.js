@@ -248,13 +248,22 @@ function eingabeUngueltig() {
 
 // Liest die Formularzeilen und liefert [{clip, kurztitel}] in Reihenfolge Platz 5..1, oder null.
 function auswahlPruefen(form, ranking) {
-  const erlaubt = new Set([...(ranking.plaetze || []), ...(ranking.ersatz || [])].map((k) => k.id));
+  const nachId = new Map([...(ranking.plaetze || []), ...(ranking.ersatz || [])].map((k) => [k.id, k]));
+  const erlaubt = new Set(nachId.keys());
   const nachPlatz = new Map();
   const clips = new Set();
   for (let i = 0; i < PLAETZE; i++) {
     const clip = form.get(`clip_${i}`);
     const platzText = form.get(`platz_${i}`);
-    const kurz = (form.get(`kurz_${i}`) ?? "").trim();
+    let kurz = (form.get(`kurz_${i}`) ?? "").trim();
+    // Zeile i zeigt urspruenglich plaetze[i]. Bei einem Tausch und unveraendertem Kurztitel der
+    // Zeile gilt der Kurztitel des gewaehlten Clips, nicht der des alten.
+    const urspruenglich = (ranking.plaetze || [])[i];
+    const gewaehlt = typeof clip === "string" ? nachId.get(clip) : undefined;
+    if (urspruenglich && gewaehlt && gewaehlt.id !== urspruenglich.id
+        && kurz === String(urspruenglich.kurztitel ?? "").trim() && gewaehlt.kurztitel) {
+      kurz = String(gewaehlt.kurztitel).trim();
+    }
     if (typeof clip !== "string" || !erlaubt.has(clip) || clips.has(clip)) return null;
     if (!/^[1-5]$/.test(platzText ?? "") || nachPlatz.has(Number(platzText))) return null;
     const laenge = [...kurz].length;
