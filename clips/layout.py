@@ -10,6 +10,9 @@ from clips.gesicht import Box
 # Verhaeltnisse der Ausgabe: zwei Haelften je 1080x960, ein Vollbild 1080x1920.
 HALB = (1080, 960)
 VOLL = (1080, 1920)
+# Rankings: zwei Haelften je 1080x720, ein Vollbild 1080x1440.
+RANKING_HALB = (1080, 720)
+RANKING_VOLL = (1080, 1440)
 
 
 @dataclass(frozen=True)
@@ -81,10 +84,6 @@ def _fenster(
     return Box(x, y, w, h)
 
 
-def _ueberlappt(a: Box, b: Box) -> bool:
-    return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
-
-
 def _mit_spanne(fenster: Box, spanne: tuple[int, int] | None, hoehe: int) -> Box:
     """Schiebt das Fenster senkrecht so wenig wie noetig, dass die Spanne ganz drin liegt.
     Passt sie nicht hinein, sitzt das Fenster mittig auf der Spanne."""
@@ -103,26 +102,27 @@ def _spanne_von(layout: Layout, index: int) -> tuple[int, int] | None:
     return layout.spannen[index] if index < len(layout.spannen) else None
 
 
-def ausschnitte(layout: Layout, breite: int, hoehe: int) -> list[Box]:
-    """Quellausschnitte in Ausgabereihenfolge (oben, unten); breit hat keine."""
+def ausschnitte(
+    layout: Layout,
+    breite: int,
+    hoehe: int,
+    halb: tuple[int, int] = HALB,
+    voll: tuple[int, int] = VOLL,
+) -> list[Box]:
+    """Quellausschnitte in Ausgabereihenfolge (oben, unten); breit hat keine.
+    Der untere Facecam-Ausschnitt sitzt immer in der Bildmitte."""
     if layout.art == "facecam":
         gesicht = layout.gesichter[0]
         cx, cy = gesicht.mitte
         oben = _mit_spanne(
-            _fenster(3.0 * gesicht.h, HALB, breite, hoehe, cx, cy), _spanne_von(layout, 0), hoehe
+            _fenster(3.0 * gesicht.h, halb, breite, hoehe, cx, cy), _spanne_von(layout, 0), hoehe
         )
-        unten = _fenster(0.65 * hoehe, HALB, breite, hoehe, breite / 2, hoehe / 2)
-        if _ueberlappt(oben, unten):
-            if cx >= breite / 2:
-                x = max(oben.x - unten.w, 0)
-            else:
-                x = min(oben.x + oben.w, breite - unten.w)
-            unten = Box(x, unten.y, unten.w, unten.h)
+        unten = _fenster(0.65 * hoehe, halb, breite, hoehe, breite / 2, hoehe / 2)
         return [oben, unten]
     if layout.art == "zwei":
         return [
             _mit_spanne(
-                _fenster(4.0 * g.h, HALB, breite, hoehe, g.mitte[0], g.mitte[1], 0.4),
+                _fenster(4.0 * g.h, halb, breite, hoehe, g.mitte[0], g.mitte[1], 0.4),
                 _spanne_von(layout, i), hoehe,
             )
             for i, g in enumerate(layout.gesichter)
@@ -130,7 +130,7 @@ def ausschnitte(layout: Layout, breite: int, hoehe: int) -> list[Box]:
     if layout.art == "eine":
         gesicht = layout.gesichter[0]
         cx, _ = gesicht.mitte
-        fenster = _fenster(hoehe, VOLL, breite, hoehe, cx, hoehe / 2)
+        fenster = _fenster(hoehe, voll, breite, hoehe, cx, hoehe / 2)
         return [_mit_spanne(fenster, _spanne_von(layout, 0), hoehe)]
     return []
 

@@ -3,7 +3,7 @@ import pytest
 from clips.erkennung import Gruppe
 from clips.gesicht import Box
 from clips.erkennung import gruppen
-from clips.layout import Layout, ausschnitte, einordnen, gesichtsbereiche
+from clips.layout import RANKING_HALB, RANKING_VOLL, Layout, ausschnitte, einordnen, gesichtsbereiche
 
 
 def g(x, y, w, h, anteil=1.0):
@@ -60,10 +60,28 @@ def test_riesiges_gesicht_begrenzt():
         assert a.h <= 1080 and abs(a.w / a.h - 1080 / 960) < 0.02
 
 
-def test_mitte_weicht_facecam_aus():
-    l = Layout("facecam", (Box(1100, 500, 150, 150),))
-    o, u = ausschnitte(l, 1920, 1080)
-    assert u.x + u.w <= o.x or u.x == 0
+def test_facecam_unten_bleibt_in_der_mitte_auch_wenn_facecam_drin_liegt():
+    # Facecam-Gesicht rechts unten nahe der Mitte, 1920x1080
+    lay = Layout("facecam", (Box(1300, 700, 120, 120),), ((680, 840),))
+    oben, unten = ausschnitte(lay, 1920, 1080)
+    assert abs((unten.x + unten.w / 2) - 960) <= 2
+    assert abs((unten.y + unten.h / 2) - 540) <= 2
+
+
+def test_ranking_groessen_verhaeltnis():
+    lay = Layout("facecam", (Box(1600, 800, 120, 120),), ((760, 940),))
+    oben, unten = ausschnitte(lay, 1920, 1080, halb=RANKING_HALB, voll=RANKING_VOLL)
+    assert abs(oben.w / oben.h - 1080 / 720) < 0.02
+    assert abs(unten.w / unten.h - 1080 / 720) < 0.02
+    eine = ausschnitte(Layout("eine", (Box(900, 300, 200, 200),), ((230, 520),)), 1920, 1080,
+                       halb=RANKING_HALB, voll=RANKING_VOLL)[0]
+    assert abs(eine.w / eine.h - 1080 / 1440) < 0.02
+
+
+def test_einzelclip_standard_unveraendert():
+    lay = Layout("zwei", (Box(300, 300, 200, 200), Box(1300, 300, 200, 200)), ((230, 520), (230, 520)))
+    for k in ausschnitte(lay, 1920, 1080):
+        assert abs(k.w / k.h - 1080 / 960) < 0.02
 
 
 def test_breit_keine_ausschnitte():
