@@ -124,3 +124,47 @@ def test_sichern_nach_jedem_clip():
     staende = []
     _lauf_mit(t, Zustand(), lambda c, u: None, lambda z: staende.append(len(z.clips)))
     assert staende == [1, 2, 3]
+
+
+def lauf_klassiker(twitch, z, klassiker=1, now=JETZT):
+    gemeldet = []
+    cfg = Config(streamers=[Streamer("trymacs", "Trymacs", 1.0, 1)], archiv_pro_tag=0,
+                 klassiker_pro_tag=klassiker)
+    z = archiv.lauf(
+        cfg, twitch, z, now,
+        lambda c: Path(f"{c.id}.mp4"),
+        lambda p: f"https://asset/{p.name}",
+        lambda c, url: gemeldet.append((c, url)),
+        lambda t, x: None,
+    )
+    return z, gemeldet
+
+
+def test_klassiker_meistgesehener_aller_zeiten():
+    liste = [clip(1, 2000, views=500000), clip(2, 900, views=900000), clip(3, 40, views=5000)]
+    t = FakeTwitch(liste)
+    z, gemeldet = lauf_klassiker(t, Zustand())
+    assert [c.id for c, _ in gemeldet] == ["a2"]
+    assert z.clips["a2"]["art"] == "klassiker"
+    assert t.fenster[-1][0] == UNTERGRENZE and t.fenster[-1][1] == JETZT
+
+
+def test_klassiker_nicht_doppelt_und_nicht_aus_ranking():
+    liste = [clip(1, 2000, views=500000), clip(2, 900, views=900000), clip(3, 800, views=400000)]
+    z = Zustand()
+    z.rankings["r1"] = {"status": "fertig", "plaetze": [{"id": "a1"}], "ersatz": []}
+    z, erst = lauf_klassiker(FakeTwitch(liste), z)
+    z, dann = lauf_klassiker(FakeTwitch(liste), z)
+    assert [c.id for c, _ in erst] == ["a2"]
+    assert [c.id for c, _ in dann] == ["a3"]
+
+
+def test_klassiker_aus():
+    t = FakeTwitch([clip(1, 2000, views=500000)])
+    z, gemeldet = lauf_klassiker(t, Zustand(), klassiker=0)
+    assert gemeldet == []
+
+
+def test_meldung_klassiker_titel():
+    titel, _ = archiv.meldung_archiv(clip(1, 2000), "Trymacs", art="klassiker")
+    assert titel.startswith("Klassiker: Trymacs: ")

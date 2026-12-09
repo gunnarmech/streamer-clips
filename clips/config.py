@@ -17,6 +17,7 @@ class Streamer:
 class Config:
     streamers: list[Streamer]
     archiv_pro_tag: int = 3
+    klassiker_pro_tag: int = 0
     tiktok_limit_24h: int = 5
     live_nachlauf_min: int = 120
     fenster_stunden: int = 6
@@ -47,7 +48,7 @@ def load_config(pfad: str | Path) -> Config:
     streamers = [_streamer(e, i + 1) for i, e in enumerate(roh.get("streamers") or [])]
     optionen = {
         k: int(roh[k])
-        for k in ("archiv_pro_tag", "tiktok_limit_24h", "live_nachlauf_min", "fenster_stunden")
+        for k in ("archiv_pro_tag", "klassiker_pro_tag", "tiktok_limit_24h", "live_nachlauf_min", "fenster_stunden")
         if k in roh
     }
     llm_modelle = [str(m) for m in (roh.get("llm_modelle") or [])]

@@ -1,4 +1,4 @@
-"""Archiv: vergessene Clips aus aelteren Zeitraeumen melden."""
+"""Archiv: vergessene Clips aus aelteren Zeitraeumen und Klassiker aller Zeiten melden."""
 
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -22,9 +22,38 @@ MAX_FENSTER = 6
 UNTERGRENZE = datetime(2016, 1, 1, tzinfo=timezone.utc)
 
 
-def meldung_archiv(clip: Clip, name: str) -> tuple[str, str]:
+def meldung_archiv(clip: Clip, name: str, art: str = "archiv") -> tuple[str, str]:
     datum = clip.created_at.astimezone(BERLIN).strftime("%d.%m.%Y")
-    return f"Vergessen: {name}: {clip.title}", f"{clip.view_count} Views, vom {datum}"
+    vorsatz = "Klassiker" if art == "klassiker" else "Vergessen"
+    return f"{vorsatz}: {name}: {clip.title}", f"{clip.view_count} Views, vom {datum}"
+
+
+def _in_rankings(z: Zustand) -> set[str]:
+    """Clip-IDs aus gerenderten oder laufenden Rankings (die nicht nochmal einzeln kommen)."""
+    ids: set[str] = set()
+    for r in z.rankings.values():
+        if r.get("status") in ("rendern", "fertig"):
+            ids.update(k["id"] for k in r.get("plaetze", []) + r.get("ersatz", []))
+    return ids
+
+
+def _klassiker(
+    cfg: Config, twitch, z: Zustand, now: datetime, login: str, user_id: str,
+    bauen, hochladen, melden_archiv, hinweis, sichern,
+) -> None:
+    """Meistgesehene Clips aller Zeiten, die noch nie gemeldet wurden."""
+    clips = twitch.clips(user_id, login, UNTERGRENZE, now, limit=100)
+    gesperrt = _in_rankings(z)
+    clips = [c for c in clips if c.id not in gesperrt]
+    for c in archiv_auswahl(clips, z, cfg.klassiker_pro_tag):
+        url = bauen_und_hochladen(c, "klassiker", False, z, now, bauen, hochladen, hinweis)
+        ok = url is not None and melden_und_buchen(
+            c, "klassiker", False, z, now, url, lambda: melden_archiv(c, url), hinweis
+        )
+        if sichern is not None:
+            sichern(z)
+        if not ok:
+            break
 
 
 def lauf(
@@ -67,6 +96,10 @@ def lauf(
                 fenster += 1
             if fehlgeschlagen:
                 break  # kein Wiederholen im selben Lauf, damit keine Hinweisflut entsteht
+        if cfg.klassiker_pro_tag > 0:
+            user_id = user_id or twitch.user_id(s.login)
+            _klassiker(cfg, twitch, z, now, s.login, user_id,
+                       bauen, hochladen, melden_archiv, hinweis, sichern)
     return z
 
 
@@ -77,15 +110,17 @@ def main() -> None:
     twitch = Twitch(env["TWITCH_CLIENT_ID"], env["TWITCH_CLIENT_SECRET"])
     now = datetime.now(timezone.utc)
 
+    ordner = Path(env["ZUSTAND_DIR"])
+    z = zustand.laden(ordner)
+
     def melden(c: Clip, url: str) -> None:
-        titel, text = meldung_archiv(c, namen[c.broadcaster_login])
+        art = z.clips.get(c.id, {}).get("art", "archiv")
+        titel, text = meldung_archiv(c, namen[c.broadcaster_login], art)
         ntfy.senden(
             env["NTFY_KANAL"], titel, text, anhang=url, klick=url,
             knopf=("Freigeben", freigabe_url(env["WORKER_URL"], c.id, env["FREIGABE_SECRET"])),
         )
 
-    ordner = Path(env["ZUSTAND_DIR"])
-    z = zustand.laden(ordner)
     with tempfile.TemporaryDirectory(prefix="clips-") as tmp:
         try:
             lauf(
