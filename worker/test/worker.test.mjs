@@ -170,3 +170,215 @@ test("unbekannter-pfad-404", async () => {
   const antwort = await worker.fetch(anfrage("/nix"), ENV);
   assert.equal(antwort.status, 404);
 });
+
+// ---- Ranking-Seiten (Task 8) ----
+
+const RANKINGS_URL = "https://raw.githubusercontent.com/gunnarmech/streamer-clips/zustand/rankings.json";
+const RANKING_DISPATCH_URL = "https://api.github.com/repos/gunnarmech/streamer-clips/actions/workflows/ranking.yml/dispatches";
+
+function clipEintrag(id, views, kurz) {
+  return { id, titel: `Titel ${id}`, views, thumbnail_url: `https://t.example/${id}.jpg`, dauer: 30, kurztitel: kurz };
+}
+
+function rankingEintrag(extra = {}) {
+  return {
+    login: "x", format: "rage", titel: "Top 5 X Rage Momente", teil: 1, jahr: null, status: "vorgeschlagen",
+    erstellt: "2026-12-09T10:00:00+01:00",
+    plaetze: ["c1", "c2", "c3", "c4", "c5"].map((id, i) => clipEintrag(id, 100 * (i + 1), `Kurz ${id}`)),
+    ersatz: [clipEintrag("e1", 50, "Ersatz eins"), clipEintrag("e2", 40, "Ersatz zwei")],
+    ...extra,
+  };
+}
+
+function stubRankings(rankings) {
+  const aufrufe = [];
+  globalThis.fetch = async (url, opts = {}) => {
+    aufrufe.push({ url: String(url), opts });
+    if (String(url) === RANKINGS_URL) return new Response(JSON.stringify(rankings), { status: 200 });
+    return new Response(null, { status: 204 });
+  };
+  return aufrufe;
+}
+
+function formular(felder) {
+  const kopf = { "Content-Type": "application/x-www-form-urlencoded" };
+  return { method: "POST", headers: kopf, body: new URLSearchParams(felder).toString() };
+}
+
+// Gueltiges Formular: Zeile i zeigt Platz 5-i, Clip c(i+1).
+function gueltigeFelder(extra = {}) {
+  const f = {};
+  for (let i = 0; i < 5; i++) {
+    f[`clip_${i}`] = `c${i + 1}`;
+    f[`platz_${i}`] = String(5 - i);
+    f[`kurz_${i}`] = `Kurz c${i + 1}`;
+  }
+  return { ...f, ...extra };
+}
+
+async function rendernAnfrage(id, felder, geheimnis = "geheim") {
+  const sig = await signieren("ranking", id, geheimnis);
+  return new Request(`https://w.example/rendern?id=${id}&sig=${sig}`, formular(felder));
+}
+
+test("ranking-signatur-vektor", async () => {
+  assert.equal(await signieren("ranking", "r1", "geheim"), "5b3891cf2da9780725c34e46f42bcfa9");
+});
+
+test("ranking-falsche-signatur-403", async () => {
+  const aufrufe = stubRankings({ r1: rankingEintrag() });
+  const a = await worker.fetch(anfrage("/ranking?id=r1&sig=00000000000000000000000000000000"), ENV);
+  assert.equal(a.status, 403);
+  const b = await worker.fetch(new Request("https://w.example/rendern?id=r1&sig=deadbeef", formular(gueltigeFelder())), ENV);
+  assert.equal(b.status, 403);
+  assert.equal(aufrufe.length, 0);
+});
+
+test("ranking-ungueltige-id-400-und-fehlendes-ranking-404", async () => {
+  const aufrufe = stubRankings({});
+  const sigSchlecht = await signieren("ranking", "a/b", "geheim");
+  const schlecht = await worker.fetch(anfrage(`/ranking?id=a%2Fb&sig=${sigSchlecht}`), ENV);
+  assert.equal(schlecht.status, 400);
+  assert.equal(aufrufe.length, 0);
+  const sig = await signieren("ranking", "fehlt-1", "geheim");
+  const fehlt = await worker.fetch(anfrage(`/ranking?id=fehlt-1&sig=${sig}`), ENV);
+  assert.equal(fehlt.status, 404);
+});
+
+test("ranking-seite", async () => {
+  stubRankings({ r1: rankingEintrag({ titel: "Top <script>alert(1)</script> Momente" }) });
+  const sig = await signieren("ranking", "r1", "geheim");
+  const antwort = await worker.fetch(anfrage(`/ranking?id=r1&sig=${sig}`), ENV);
+  assert.equal(antwort.status, 200);
+  const html = await antwort.text();
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.equal((html.match(/type="text"[^>]*name="kurz_\d"/g) || []).length, 5);
+  assert.equal((html.match(/maxlength="32"/g) || []).length, 5);
+  for (const id of ["c1", "c2", "c3", "c4", "c5"]) assert.ok(html.includes(`value="Kurz ${id}"`));
+  assert.ok(html.includes("https://t.example/c1.jpg"));
+  assert.match(html, /Ersatz eins/);
+  const sigRendern = await signieren("ranking", "r1", "geheim");
+  assert.ok(html.includes(`/rendern?id=r1&amp;sig=${sigRendern}`));
+  assert.match(html, /Rendern/);
+  // Reihenfolge Platz 5 zuerst: schwaechster Clip (c1) steht vor dem staerksten (c5).
+  assert.ok(html.indexOf("Titel c1") < html.indexOf("Titel c5"));
+});
+
+test("ranking-seite-escaped-clip-texte", async () => {
+  const r = rankingEintrag();
+  r.plaetze[0].titel = '"><img src=x onerror=alert(1)>';
+  r.plaetze[0].kurztitel = '"><b>';
+  r.plaetze[0].thumbnail_url = "javascript:alert(1)";
+  stubRankings({ r1: r });
+  const sig = await signieren("ranking", "r1", "geheim");
+  const html = await (await worker.fetch(anfrage(`/ranking?id=r1&sig=${sig}`), ENV)).text();
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.doesNotMatch(html, /<b>/);
+  assert.doesNotMatch(html, /javascript:/);
+});
+
+test("ranking-seite-status-rendern-und-fertig", async () => {
+  stubRankings({ r1: rankingEintrag({ status: "rendern" }), r2: rankingEintrag({ status: "fertig" }) });
+  const s1 = await signieren("ranking", "r1", "geheim");
+  const h1 = await (await worker.fetch(anfrage(`/ranking?id=r1&sig=${s1}`), ENV)).text();
+  assert.match(h1, /Wird gerendert, Meldung kommt per ntfy/);
+  assert.doesNotMatch(h1, /<form/);
+  const s2 = await signieren("ranking", "r2", "geheim");
+  const h2 = await (await worker.fetch(anfrage(`/ranking?id=r2&sig=${s2}`), ENV)).text();
+  assert.match(h2, /Fertig, Freigabe über die Meldung/);
+  assert.doesNotMatch(h2, /<form/);
+});
+
+test("rendern-dispatch", async () => {
+  const aufrufe = stubRankings({ r1: rankingEintrag() });
+  // Zeile 0 bleibt Platz 5; Zeile 4 bekommt Ersatz e1 statt c5; Kurztitel geaendert.
+  const felder = gueltigeFelder({ clip_4: "e1", kurz_4: "Neu hier", kurz_0: "  Erster  " });
+  const antwort = await worker.fetch(await rendernAnfrage("r1", felder), ENV);
+  assert.equal(antwort.status, 200);
+  assert.match(await antwort.text(), /Rendern gestartet, Meldung kommt in etwa 10 Minuten/);
+  const dispatches = aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL);
+  assert.equal(dispatches.length, 1);
+  const d = dispatches[0];
+  assert.equal(d.opts.method, "POST");
+  assert.equal(d.opts.headers.Authorization, "Bearer tok");
+  const body = JSON.parse(d.opts.body);
+  assert.equal(body.ref, "main");
+  assert.equal(body.inputs.ranking_id, "r1");
+  assert.deepEqual(JSON.parse(body.inputs.auswahl), [
+    { clip: "c1", kurztitel: "Erster" },
+    { clip: "c2", kurztitel: "Kurz c2" },
+    { clip: "c3", kurztitel: "Kurz c3" },
+    { clip: "c4", kurztitel: "Kurz c4" },
+    { clip: "e1", kurztitel: "Neu hier" },
+  ]);
+});
+
+test("rendern-ordnet-nach-platz-5-bis-1", async () => {
+  const aufrufe = stubRankings({ r1: rankingEintrag() });
+  // Plaetze vertauscht: Zeile 0 wird Platz 1, Zeile 4 wird Platz 5.
+  const felder = gueltigeFelder();
+  for (let i = 0; i < 5; i++) felder[`platz_${i}`] = String(i + 1);
+  const antwort = await worker.fetch(await rendernAnfrage("r1", felder), ENV);
+  assert.equal(antwort.status, 200);
+  const body = JSON.parse(aufrufe.find((a) => a.url === RANKING_DISPATCH_URL).opts.body);
+  assert.deepEqual(JSON.parse(body.inputs.auswahl).map((e) => e.clip), ["c5", "c4", "c3", "c2", "c1"]);
+});
+
+test("ungueltiger-kurztitel-400", async () => {
+  const aufrufe = stubRankings({ r1: rankingEintrag() });
+  for (const kurz of ["x".repeat(40), "", "   ", "a\u0007b", "a\nb"]) {
+    const antwort = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder({ kurz_2: kurz })), ENV);
+    assert.equal(antwort.status, 400, JSON.stringify(kurz));
+    assert.match(await antwort.text(), /Eingabe ungültig/);
+  }
+  assert.equal(aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL).length, 0);
+});
+
+test("fremde-clip-id-400", async () => {
+  const aufrufe = stubRankings({ r1: rankingEintrag() });
+  const antwort = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder({ clip_1: "fremd" })), ENV);
+  assert.equal(antwort.status, 400);
+  assert.equal(aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL).length, 0);
+});
+
+test("rendern-doppelte-clips-oder-plaetze-400", async () => {
+  const aufrufe = stubRankings({ r1: rankingEintrag() });
+  const doppelterClip = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder({ clip_1: "c1" })), ENV);
+  assert.equal(doppelterClip.status, 400);
+  const doppelterPlatz = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder({ platz_1: "5" })), ENV);
+  assert.equal(doppelterPlatz.status, 400);
+  const platzSechs = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder({ platz_0: "6" })), ENV);
+  assert.equal(platzSechs.status, 400);
+  const zuWenig = gueltigeFelder();
+  delete zuWenig.clip_4;
+  const fehlt = await worker.fetch(await rendernAnfrage("r1", zuWenig), ENV);
+  assert.equal(fehlt.status, 400);
+  assert.equal(aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL).length, 0);
+});
+
+test("rendern-zweimal", async () => {
+  const aufrufe = stubRankings({ r1: rankingEintrag({ status: "rendern" }), r2: rankingEintrag({ status: "fertig" }) });
+  const a = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder()), ENV);
+  assert.match(await a.text(), /läuft schon/);
+  const b = await worker.fetch(await rendernAnfrage("r2", gueltigeFelder()), ENV);
+  assert.match(await b.text(), /schon fertig/);
+  assert.equal(aufrufe.filter((x) => x.url === RANKING_DISPATCH_URL).length, 0);
+});
+
+test("rendern-dispatch-fehler-502-ohne-details", async () => {
+  globalThis.fetch = async (url) =>
+    String(url) === RANKINGS_URL
+      ? new Response(JSON.stringify({ r1: rankingEintrag() }), { status: 200 })
+      : new Response("secret detail", { status: 401 });
+  const antwort = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder()), ENV);
+  assert.equal(antwort.status, 502);
+  assert.doesNotMatch(await antwort.text(), /secret|tok/);
+});
+
+test("rendern-ranking-fehlt-404", async () => {
+  const aufrufe = stubRankings({});
+  const antwort = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder()), ENV);
+  assert.equal(antwort.status, 404);
+  assert.equal(aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL).length, 0);
+});
