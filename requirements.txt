@@ -5,3 +5,5 @@ av<19
 yt-dlp
 Pillow
 numpy
+# OpenCV 5 hat die Haar-Kaskade (CascadeClassifier) aus dem Hauptmodul entfernt.
+opencv-python-headless<5
