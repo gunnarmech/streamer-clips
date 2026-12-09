@@ -1,4 +1,4 @@
-"""Schnitt nach Vorlage: 9:16 mit unscharfem Hintergrund, Titel und Untertiteln."""
+"""Schnitt nach Vorlage: 9:16 mit unscharfem Hintergrund, optional Titel, Untertitel."""
 
 import subprocess
 import tempfile
@@ -124,14 +124,15 @@ def _lauf(cmd: list[str]) -> None:
 def rendern(
     quelle: Path,
     ziel: Path,
-    titel: str,
+    titel: str | None,
     ass_pfad: Path | None,
     ffmpeg: str = "ffmpeg",
 ) -> None:
-    """Rendert unter MAX_BYTES; ist das Ergebnis zu gross, einmal mit crf 26 neu."""
+    """Rendert unter MAX_BYTES; ist das Ergebnis zu gross, einmal mit crf 26 neu.
+    Ohne titel (None oder leer) kommt kein Titel ins Bild."""
     fonts_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
     with tempfile.TemporaryDirectory(prefix="schnitt-") as tmp:
-        graph = filtergraph(titel_zeilen(titel), ass_pfad, fonts_dir, Path(tmp))
+        graph = filtergraph(titel_zeilen(titel) if titel else [], ass_pfad, fonts_dir, Path(tmp))
         _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF))
         if Path(ziel).stat().st_size > MAX_BYTES:
             _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF_KLEIN))

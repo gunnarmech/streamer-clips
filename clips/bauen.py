@@ -45,5 +45,6 @@ def bauen(clip: Clip, ordner: Path) -> Path:
         ass = ordner / f"{clip.id}.ass"
         ass.write_text(text, encoding="utf-8")
     ziel = ordner / f"{clip.id}.mp4"
-    rendern(quelle, ziel, clip.title, ass)
+    # Kein Titel im Bild: Twitch-Titel sind oft nichtssagend ("o7"); den Titel setzt Gunnar in der TikTok-App.
+    rendern(quelle, ziel, None, ass)
     return ziel

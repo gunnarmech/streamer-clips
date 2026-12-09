@@ -53,6 +53,13 @@ def test_filter_ohne_untertitel(tmp_path):
     assert "subtitles" not in g
 
 
+def test_filter_ohne_titel(tmp_path):
+    g = filtergraph([], tmp_path / "x.ass", FONTS, tmp_path)
+    assert "drawtext" not in g
+    assert "subtitles=" in g
+    assert g.endswith("[out]")
+
+
 def test_filter_mit_untertitel(tmp_path):
     g = filtergraph(["A", "B"], tmp_path / "x.ass", FONTS, tmp_path)
     assert "subtitles=" in g
