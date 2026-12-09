@@ -1,4 +1,6 @@
 -r requirements-basis.txt
 faster-whisper
+# PyAV 19 kennt metadata_errors nicht mehr, das faster-whisper 1.2.1 beim Decodieren uebergibt.
+av<19
 yt-dlp
 Pillow
