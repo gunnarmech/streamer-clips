@@ -358,3 +358,11 @@ def test_token_holer_anderer_schluessel_nutzt_start_token(tmp_path):
     sitzung = FakeSession([{"access_token": "a4", "refresh_token": "r4"}])
     assert upload.token_holer(env, sitzung)() == "a4"
     assert sitzung.refresh_tokens == ["start-r"]
+
+
+def test_upload_verworfen_wird_nicht_hochgeladen():
+    s = Spuren()
+    z = Zustand(clips={"r-x": {"status": "verworfen", "titel": "Top 5 X"}})
+    s.lauf(z, clip_id="r-x")
+    assert s.uploads == [] and s.token_aufrufe == 0
+    assert s.hinweise == ["Verworfen | Top 5 X"]

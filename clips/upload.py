@@ -114,6 +114,9 @@ def _clip_hochladen(
         hinweis("Clip nicht gefunden", clip_id)
         return "erledigt"
     titel = eintrag.get("titel", clip_id)
+    if eintrag.get("status") == "verworfen":
+        hinweis("Verworfen", titel)
+        return "erledigt"
     if eintrag.get("status") == "hochgeladen":
         hinweis("Schon im Postfach", titel)
         return "erledigt"

@@ -495,3 +495,33 @@ test("melden-dispatch-fehler-502-ohne-details", async () => {
   assert.equal(antwort.status, 502);
   assert.doesNotMatch(await antwort.text(), /secret|tok/);
 });
+
+test("vorschlagsseite-zeigt-worum-und-punkte-je-platz-und-ersatz", async () => {
+  const r = rankingEintrag();
+  r.plaetze[0].worum = "Max stürzt vom Roller";
+  r.plaetze[0].punkte = 8;
+  r.ersatz[0].punkte = 7;
+  r.ersatz[0].views = 1234;
+  stubRankings({ r1: r });
+  const sig = await signieren("ranking", "r1", "geheim");
+  const html = await (await worker.fetch(anfrage(`/ranking?id=r1&sig=${sig}`), ENV)).text();
+  assert.match(html, /Max stürzt vom Roller/);
+  assert.match(html, /8\/10/);
+  assert.match(html, /Ersatz: Ersatz eins \(7\/10, 1234 Views\)/);
+});
+
+test("alter-eintrag-ohne-worum-und-punkte-rendert-ohne-undefined", async () => {
+  stubRankings({ r1: rankingEintrag() });
+  const sig = await signieren("ranking", "r1", "geheim");
+  const html = await (await worker.fetch(anfrage(`/ranking?id=r1&sig=${sig}`), ENV)).text();
+  assert.doesNotMatch(html, /undefined|NaN|\/10/);
+  assert.match(html, /Ersatz: Ersatz eins \(50 Views\)/);
+});
+
+test("verworfenes-ranking-zeigt-hinweis-statt-formular", async () => {
+  stubRankings({ r1: rankingEintrag({ status: "verworfen" }) });
+  const sig = await signieren("ranking", "r1", "geheim");
+  const html = await (await worker.fetch(anfrage(`/ranking?id=r1&sig=${sig}`), ENV)).text();
+  assert.match(html, /Dieses Ranking wurde verworfen\./);
+  assert.doesNotMatch(html, /<form/);
+});

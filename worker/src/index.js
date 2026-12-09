@@ -193,6 +193,9 @@ function statusSeite(ranking, id, sig, origin) {
     return seite("Fertig", `<h1>Fertig, Freigabe über die Meldung</h1>
 <form method="post" action="${esc(ziel)}"><button type="submit">Meldung erneut senden</button></form>`);
   }
+  if (ranking.status === "verworfen") {
+    return seite("Verworfen", "<p>Dieses Ranking wurde verworfen.</p>");
+  }
   return seite("Ranking", "<p>Dieses Ranking ist nicht mehr bearbeitbar.</p>");
 }
 
@@ -202,9 +205,14 @@ function bildTag(urlText) {
     : "";
 }
 
+// "8/10" nur bei einer Zahl; alte Eintraege ohne Punkte zeigen nichts.
+function punkteText(k) {
+  return Number.isFinite(k.punkte) ? `${k.punkte}/10` : "";
+}
+
 function zeile(i, platz, clip, ersatz, belegt) {
   const optionen = [clip, ...ersatz].map((k, n) => {
-    const basis = n === 0 ? `Aktuell: ${k.titel}` : `Ersatz: ${k.kurztitel || k.titel} (${Number(k.views) || 0} Views)`;
+    const basis = n === 0 ? `Aktuell: ${k.titel}` : `Ersatz: ${k.kurztitel || k.titel} (${[punkteText(k), `${Number(k.views) || 0} Views`].filter(Boolean).join(", ")})`;
     const beschriftung = belegt.has(k.id) ? `${basis} [schon verwendet]` : basis;
     return `<option value="${esc(k.id)}"${n === 0 ? " selected" : ""}>${esc(beschriftung)}</option>`;
   });
@@ -214,7 +222,8 @@ function zeile(i, platz, clip, ersatz, belegt) {
   return `<article>
 <h2>Platz ${platz}: ${esc(clip.titel)}</h2>
 ${bildTag(clip.thumbnail_url)}
-<p class="meta">${Number(clip.views) || 0} Views</p>
+${clip.worum ? `<p>${esc(clip.worum)}</p>` : ""}
+<p class="meta">${[punkteText(clip), `${Number(clip.views) || 0} Views`].filter(Boolean).join(", ")}</p>
 ${belegt.has(clip.id) ? '<p class="heiss">Clip schon verwendet (anderes Ranking), bitte tauschen</p>' : ""}
 <label>Kurztitel
 <input type="text" name="kurz_${i}" value="${esc(clip.kurztitel || "")}" maxlength="${KURZTITEL_MAX}" required></label>
