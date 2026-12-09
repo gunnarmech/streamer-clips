@@ -60,6 +60,19 @@ def listen_zeilen(teile: list[Teil], aktueller_platz: int) -> list[tuple[int, st
     ]
 
 
+def titel_groesse(titel: str, fonts_dir: Path, max_breite: int = 1000) -> int:
+    """Groesste Titelgroesse bis TITEL_GROESSE, bei der die Zeile samt Rand in max_breite passt
+    (je Seite mindestens 40 px Abstand zum Bildrand)."""
+    from PIL import ImageFont
+
+    schrift = str(fonts_dir / SCHRIFTDATEI)
+    rand = 2 * 4
+    for groesse in range(TITEL_GROESSE, 19, -1):
+        if ImageFont.truetype(schrift, groesse).getlength(titel) + rand <= max_breite:
+            return groesse
+    return 20
+
+
 def _text(datei: Path, inhalt: str) -> Path:
     datei.write_text(inhalt, encoding="utf-8")
     return datei
@@ -83,7 +96,7 @@ def segment_filter(
     ]
     texte = [
         f"drawtext=fontfile={schrift}:textfile={_pfad(_text(textdir / 'titel.txt', titel))}"
-        f":fontsize={TITEL_GROESSE}:expansion=none:fontcolor=yellow:borderw=4:bordercolor=black"
+        f":fontsize={titel_groesse(titel, fonts_dir)}:expansion=none:fontcolor=yellow:borderw=4:bordercolor=black"
         f":x=(w-text_w)/2:y={TITEL_Y}"
     ]
     for i, (zy, zeile) in enumerate(zeilen):
@@ -96,6 +109,12 @@ def segment_filter(
         texte.append(f"subtitles={_pfad(ass_pfad)}:fontsdir={_pfad(fonts_dir)}")
     stufen.append(f"[bg][fg]overlay={x}:{y}," + ",".join(texte) + "[out]")
     return ";".join(stufen)
+
+
+def segment_ass(teil: Teil, textdir: Path) -> Path | None:
+    """ASS-Datei der Untertitel; Zeiten relativ zum Teilbeginn (versatz=teil.start)."""
+    ass = ass_text(teil.woerter, y_mitte=UNTERTITEL_Y, versatz=teil.start)
+    return _text(textdir / "u.ass", ass) if ass else None
 
 
 def _segment_befehl(ffmpeg: str, teil: Teil, graph: str, ziel: Path, crf: int) -> list[str]:
@@ -111,8 +130,7 @@ def _teile_rendern(
     for teil in teile:
         textdir = tmp / f"p{teil.platz}"
         textdir.mkdir(exist_ok=True)
-        ass = ass_text(teil.woerter, y_mitte=UNTERTITEL_Y, versatz=teil.start)
-        ass_pfad = _text(textdir / "u.ass", ass) if ass else None
+        ass_pfad = segment_ass(teil, textdir)
         graph = segment_filter(
             teil, titel, listen_zeilen(teile, teil.platz), ass_pfad, fonts_dir, textdir
         )
