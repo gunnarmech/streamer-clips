@@ -272,3 +272,21 @@ def test_gesamt_einpassen_kuerzt_und_verlaengert():
     assert 61.0 <= sum(e - s for s, e in lang) <= 90.0
     ok = [(0.0, 14.0)] * 5
     assert ranking._gesamt_einpassen(ok, [20.0] * 5) == ok
+
+
+def test_abbruch_beim_rendern_stellt_zurueck(tmp_path):
+    s = Spuren(render_fehler=KeyboardInterrupt())
+    z = zustand()
+    alt = json.loads(json.dumps(z.rankings["r1"]))
+    with pytest.raises(KeyboardInterrupt):
+        s.lauf(z, tmp_path)
+    r = z.rankings["r1"]
+    assert r["status"] == "vorgeschlagen"
+    assert r["plaetze"] == alt["plaetze"] and r["ersatz"] == alt["ersatz"]
+    assert len(s.hinweise) == 1 and s.uploads == [] and "r-r1" not in z.clips
+
+
+def test_status_rendern_wird_nicht_vorab_gesichert():
+    import inspect
+
+    assert "sichern" not in inspect.signature(lauf).parameters

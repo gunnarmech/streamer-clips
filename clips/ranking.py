@@ -3,6 +3,7 @@
 import copy
 import json
 import re
+import signal
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -157,17 +158,12 @@ def lauf(
     melden: Callable[[str, str], None],
     hinweis: Callable[[str, str], None],
     ordner: Path,
-    sichern: Callable[[Zustand], None] | None = None,
 ) -> Zustand:
     def sagen(titel: str, text: str) -> None:
         try:
             hinweis(titel, text)
         except Exception:
             pass
-
-    def gesichert() -> None:
-        if sichern is not None:
-            sichern(z)
 
     r = z.rankings.get(ranking_id)
     if r is None:
@@ -189,27 +185,36 @@ def lauf(
         r["status"] = status
         r["plaetze"], r["ersatz"] = alt_plaetze, alt_ersatz
 
-    # Nur die gewaehlten fuenf gelten als verbraucht, solange gerendert wird.
+    # Nur die gewaehlten fuenf gelten als verbraucht, solange gerendert wird. Der Stand "rendern"
+    # wird nicht vorab gesichert: bricht der Lauf ab, bleibt im Zustandszweig der alte Stand.
     r["status"], r["plaetze"], r["ersatz"] = "rendern", neue_plaetze, []
-    gesichert()
     ziel = Path(ordner) / f"r-{ranking_id}.mp4"
+    hochgeladen = False
     try:
-        dauer = rendern(teile_bauen(auswahl, r), r["titel"], ziel)
-        if not MIN_GESAMT <= dauer <= MAX_GESAMT:
-            zurueck("fehler")
+        try:
+            dauer = rendern(teile_bauen(auswahl, r), r["titel"], ziel)
+            if not MIN_GESAMT <= dauer <= MAX_GESAMT:
+                zurueck("fehler")
+                sagen(
+                    f"Ranking fehlgeschlagen: {ranking_id}",
+                    f"Dauer {dauer:.0f} s liegt ausserhalb von 61 bis 90 s",
+                )
+                return z
+            url = hochladen(ziel)
+            hochgeladen = True
+        except Exception as fehler:
+            zurueck("vorgeschlagen")
             sagen(
                 f"Ranking fehlgeschlagen: {ranking_id}",
-                f"Dauer {dauer:.0f} s liegt ausserhalb von 61 bis 90 s",
+                f"{type(fehler).__name__}: {str(fehler)[:200]}",
             )
             return z
-        url = hochladen(ziel)
-    except Exception as fehler:
-        zurueck("vorgeschlagen")
-        sagen(
-            f"Ranking fehlgeschlagen: {ranking_id}",
-            f"{type(fehler).__name__}: {str(fehler)[:200]}",
-        )
-        return z
+    finally:
+        # Abbruch (SIGINT, Timeout): nie auf "rendern" stehen lassen, sonst waere das Ranking
+        # fuer den Worker gesperrt und die Clips verbraucht.
+        if not hochgeladen and r.get("status") == "rendern":
+            zurueck("vorgeschlagen")
+            sagen(f"Ranking abgebrochen: {ranking_id}", "Lauf unterbrochen, Ranking wieder freigegeben")
 
     clip_id = f"r-{ranking_id}"
     jetzt = now.isoformat()
@@ -220,7 +225,6 @@ def lauf(
         "asset_url": url,
     }
     r["status"] = "fertig"
-    gesichert()
     try:
         melden(f"Ranking fertig: {r['titel']}", f"{dauer:.0f} s, {PLAETZE} Clips")
     except Exception as fehler:
@@ -266,6 +270,8 @@ def main() -> None:
             knopf=("Freigeben", freigabe_url(env["WORKER_URL"], f"r-{ranking_id}", env["FREIGABE_SECRET"])),
         )
 
+    # Der Runner beendet bei Abbruch mit SIGTERM: in eine Ausnahme umwandeln, damit finally greift.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     with tempfile.TemporaryDirectory(prefix="ranking-lauf-") as tmp:
         arbeit = Path(tmp)
         try:
@@ -274,7 +280,6 @@ def main() -> None:
                 lambda a, rr: teile_bauen(a, rr, arbeit),
                 lambda teile, titel, ziel: ranking_render.rendern_ranking(teile, titel, ziel),
                 hoch, melden, hinweis_senden(env), arbeit,
-                lambda zz: zustand.speichern(zz, ordner),
             )
         finally:
             zustand.speichern(z, ordner)
