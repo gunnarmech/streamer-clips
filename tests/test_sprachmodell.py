@@ -84,3 +84,29 @@ def test_fehlende_ids_ueber_rueckfall():
     assert erg["c1"]["kategorie"] == "lost"
     assert erg["c2"] == {"kategorie": "fails", "kurztitel": "Epischer Fail"}
     assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_kategorie_kein_string():
+    inhalt = json.dumps({"c1": {"kategorie": ["rage"], "kurztitel": "Grosses Theater"}})
+    responses.add(responses.POST, URL, json=_antwort(inhalt))
+    erg = einschaetzen([_clip(titel="nichts", text="nichts")], ["m1:free"], GEHEIM)
+    assert erg["c1"] == {"kategorie": None, "kurztitel": "Grosses Theater"}
+
+
+@responses.activate
+def test_kurztitel_leer_oder_kein_string_nimmt_twitch_titel():
+    inhalt = json.dumps(
+        {
+            "c1": {"kategorie": "rage", "kurztitel": ""},
+            "c2": {"kategorie": "fails", "kurztitel": 42},
+            "c3": {"kategorie": None, "kurztitel": ["a"]},
+            "c4": {"kategorie": None, "kurztitel": None},
+        }
+    )
+    responses.add(responses.POST, URL, json=_antwort(inhalt))
+    clips = [_clip(f"c{i}", f"Titel {i}", "") for i in range(1, 5)]
+    erg = einschaetzen(clips, ["m1:free"], GEHEIM)
+    assert [erg[f"c{i}"]["kurztitel"] for i in range(1, 5)] == [f"Titel {i}" for i in range(1, 5)]
+    assert erg["c1"]["kategorie"] == "rage"
+    assert erg["c2"]["kategorie"] == "fails"

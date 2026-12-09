@@ -86,14 +86,17 @@ def _rueckfall(clip: dict) -> dict:
     return {"kategorie": kategorie, "kurztitel": kurztitel_saeubern(clip.get("titel", ""))}
 
 
-def _modell_eintrag(roh) -> dict | None:
-    if not isinstance(roh, dict) or not isinstance(roh.get("kurztitel"), str):
+def _modell_eintrag(roh, clip: dict) -> dict | None:
+    if not isinstance(roh, dict):
         return None
     kategorie = roh.get("kategorie")
-    return {
-        "kategorie": kategorie if kategorie in KATEGORIEN else None,
-        "kurztitel": kurztitel_saeubern(roh["kurztitel"]),
-    }
+    if not (isinstance(kategorie, str) and kategorie in KATEGORIEN):
+        kategorie = None
+    kurztitel = roh.get("kurztitel")
+    sauber = kurztitel_saeubern(kurztitel) if isinstance(kurztitel, str) else ""
+    if sauber in ("", "Moment"):
+        sauber = kurztitel_saeubern(clip.get("titel", ""))
+    return {"kategorie": kategorie, "kurztitel": sauber}
 
 
 def einschaetzen(
@@ -108,7 +111,7 @@ def einschaetzen(
             if roh is None:
                 continue
             for clip in clips:
-                eintrag = _modell_eintrag(roh.get(str(clip["id"])))
+                eintrag = _modell_eintrag(roh.get(str(clip["id"])), clip)
                 if eintrag:
                     ergebnis[clip["id"]] = eintrag
             break
