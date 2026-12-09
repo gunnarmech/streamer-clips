@@ -83,3 +83,20 @@ def test_zwei_gesichter_unten_bei_40_prozent():
     o, u = ausschnitte(l, 1920, 1080)
     assert o.h == 600 and u.h == 600
     assert abs((375 - o.y) / o.h - 0.4) < 0.01
+
+
+# Gemessen an echten Trymacs-Clips (1920x1080), siehe tools/beispiele.py.
+def test_facecam_mit_groesserem_gesicht_bleibt_facecam():
+    # Facecam-Ecke mit Gesichtshoehe 0.235 (Clip "Duschen"), vorher "eine"
+    assert einordnen([g(1512, 595, 189, 254)], 1920, 1080).art == "facecam"
+
+
+def test_spielfigur_gesicht_ist_kein_zweites_gesicht():
+    # Facecam (Anteil 1.0) plus Spielfigur im Bild nur 42 Prozent der Zeit (Clip "Du musst dich calmen")
+    gruppen = [g(1564, 638, 156, 194, 1.0), g(801, 454, 124, 161, 0.42)]
+    assert einordnen(gruppen, 1920, 1080).art == "facecam"
+
+
+def test_grosses_gesicht_ausserhalb_der_ecke_bleibt_eine():
+    # Booster-Clip: Gesicht 0.267 gross, soll nicht als Facecam gelten
+    assert einordnen([g(1500, 450, 290, 288)], 1920, 1080).art == "eine"

@@ -22,7 +22,7 @@ class Layout:
 
 def _einzeln(box: Box, breite: int, hoehe: int) -> Layout:
     cx, cy = box.mitte
-    if box.h < 0.20 * hoehe and (
+    if box.h < 0.25 * hoehe and (
         cx < 0.30 * breite or cx > 0.70 * breite or cy < 0.30 * hoehe or cy > 0.70 * hoehe
     ):
         return Layout("facecam", (box,))
@@ -39,7 +39,8 @@ def einordnen(gruppen: list[Gruppe], breite: int, hoehe: int) -> Layout:
         a, b = gruppen
         groesser, kleiner = sorted((a.box.h, b.box.h), reverse=True)
         if (
-            min(a.box.h, b.box.h) >= 0.10 * hoehe
+            min(a.anteil, b.anteil) >= 0.6
+            and min(a.box.h, b.box.h) >= 0.10 * hoehe
             and kleiner >= groesser / 2
             and abs(a.box.mitte[0] - b.box.mitte[0]) >= 0.25 * breite
         ):
