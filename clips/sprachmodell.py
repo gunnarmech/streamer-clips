@@ -7,6 +7,7 @@ import re
 import requests
 
 from clips.ranking_render import kurztitel_saeubern
+from clips.schnitt import _lesbar
 
 log = logging.getLogger(__name__)
 
@@ -61,11 +62,15 @@ def _json_lesen(inhalt: str) -> dict | None:
 
 
 def _anfrage(modell: str, clips: list[dict], schluessel: str, http) -> dict | None:
+    return _anfrage_prompt(modell, _prompt(clips), schluessel, http)
+
+
+def _anfrage_prompt(modell: str, prompt: str, schluessel: str, http) -> dict | None:
     try:
         antwort = http.post(
             URL,
             headers={"Authorization": f"Bearer {schluessel}"},
-            json={"model": modell, "messages": [{"role": "user", "content": _prompt(clips)}]},
+            json={"model": modell, "messages": [{"role": "user", "content": prompt}]},
             timeout=ZEITLIMIT_S,
         )
         if antwort.status_code != 200:
@@ -118,3 +123,56 @@ def einschaetzen(
     for clip in clips:
         ergebnis.setdefault(clip["id"], _rueckfall(clip))
     return ergebnis
+
+
+def _woerter_mit_buchstaben(text: str) -> int:
+    return sum(1 for w in text.split() if sum(c.isalpha() for c in w) >= 3)
+
+
+def ueberschrift_rueckfall(titel: str) -> str | None:
+    """Twitch-Titel als Ueberschrift, wenn er kurz genug und nicht nichtssagend ist."""
+    sauber = _lesbar(titel)
+    if not sauber or len(sauber) > 32 or _woerter_mit_buchstaben(sauber) < 2:
+        return None
+    return sauber
+
+
+def _ueberschrift_prompt(titel: str, text: str, name: str) -> str:
+    return (
+        f"Schreibe eine TikTok-Überschrift für einen Clip von {name}. "
+        "Sie hat 2 bis 4 Wörter, ist witzig und konkret, "
+        'zum Beispiel "Trymacs Feinschmecker" oder "Kein Spotify Premium", '
+        "und ist nicht der Twitch-Titel.\n\n"
+        'Antworte nur mit JSON in der Form {"ueberschrift": "<text>"}, ohne weiteren Text.\n\n'
+        f"Twitch-Titel: {titel}\nTranskript: {(text or '')[:600]}\n"
+    )
+
+
+def _ueberschrift_pruefen(roh: dict | None, titel: str) -> str | None:
+    wert = roh.get("ueberschrift") if roh else None
+    if not isinstance(wert, str):
+        return None
+    sauber = kurztitel_saeubern(wert)
+    if (
+        sauber == "Moment"
+        or "…" in sauber
+        or len(sauber) > 32
+        or not 1 <= len(sauber.split()) <= 5
+        or sauber.lower() == titel.strip().lower()
+    ):
+        return None
+    return sauber
+
+
+def ueberschrift(
+    titel: str, text: str, name: str, modelle: list[str], schluessel: str | None, session=None
+) -> str | None:
+    """Ueberschrift fuer einen Einzelclip: erste gueltige Modellantwort, sonst der Titel-Rueckfall."""
+    if schluessel:
+        http = session or requests
+        prompt = _ueberschrift_prompt(titel, text, name)
+        for modell in modelle:
+            gueltig = _ueberschrift_pruefen(_anfrage_prompt(modell, prompt, schluessel, http), titel)
+            if gueltig:
+                return gueltig
+    return ueberschrift_rueckfall(titel)

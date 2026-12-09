@@ -3,7 +3,13 @@ import logging
 
 import responses
 
-from clips.sprachmodell import KATEGORIEN, SCHLUESSELWOERTER, einschaetzen
+from clips.sprachmodell import (
+    KATEGORIEN,
+    SCHLUESSELWOERTER,
+    einschaetzen,
+    ueberschrift,
+    ueberschrift_rueckfall,
+)
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 GEHEIM = "sk-or-GEHEIM123"
@@ -110,3 +116,55 @@ def test_kurztitel_leer_oder_kein_string_nimmt_twitch_titel():
     assert [erg[f"c{i}"]["kurztitel"] for i in range(1, 5)] == [f"Titel {i}" for i in range(1, 5)]
     assert erg["c1"]["kategorie"] == "rage"
     assert erg["c2"]["kategorie"] == "fails"
+
+
+def _ueb(text: str) -> dict:
+    return _antwort(json.dumps({"ueberschrift": text}))
+
+
+def test_rueckfall_nichtssagend():
+    assert ueberschrift_rueckfall("o7") is None
+    assert ueberschrift_rueckfall("hahahah") is None
+    assert ueberschrift_rueckfall("Ronaldo") is None
+    assert ueberschrift_rueckfall("Nici wird auf der Bühne geschlagen") is None  # 34 Zeichen
+    assert ueberschrift_rueckfall("Flugschule mit Trymacs") == "Flugschule mit Trymacs"
+
+
+@responses.activate
+def test_ueberschrift_erstes_modell():
+    responses.add(responses.POST, URL, json=_ueb("Trymacs Feinschmecker"))
+    assert ueberschrift("o7", "lecker", "Trymacs", ["a", "b"], GEHEIM) == "Trymacs Feinschmecker"
+    assert len(responses.calls) == 1
+    anfrage = json.loads(responses.calls[0].request.body)
+    assert anfrage["model"] == "a"
+    assert "Trymacs" in anfrage["messages"][0]["content"]
+
+
+@responses.activate
+def test_ueberschrift_naechstes_modell_bei_ungueltig():
+    responses.add(responses.POST, URL, status=429, json={"error": "limit"})
+    responses.add(responses.POST, URL, json=_ueb("arschcrafter"))
+    responses.add(responses.POST, URL, json=_ueb("Kroko Grund"))
+    assert ueberschrift("Arschcrafter", "", "Trymacs", ["a", "b", "c"], GEHEIM) == "Kroko Grund"
+    assert len(responses.calls) == 3
+
+
+@responses.activate
+def test_ueberschrift_ohne_schluessel_rueckfall():
+    assert ueberschrift("Flugschule mit Trymacs", "", "Trymacs", ["a"], None) == "Flugschule mit Trymacs"
+    assert len(responses.calls) == 0
+
+
+@responses.activate
+def test_ueberschrift_zu_lang_verworfen():
+    responses.add(responses.POST, URL, json=_ueb("Das ist viel zu lang für dich"))
+    assert ueberschrift("o7", "", "Trymacs", ["a"], GEHEIM) is None
+
+
+@responses.activate
+def test_ueberschrift_loggt_keinen_text(caplog):
+    responses.add(responses.POST, URL, body="kaputt " + GEHEIM)
+    with caplog.at_level(logging.WARNING):
+        assert ueberschrift("o7", "", "Trymacs", ["a"], GEHEIM) is None
+    assert GEHEIM not in caplog.text
+    assert "kaputt" not in caplog.text
