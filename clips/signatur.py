@@ -16,3 +16,8 @@ def freigabe_url(basis: str, clip_id: str, geheimnis: str) -> str:
 def heute_url(basis: str, datum: str, geheimnis: str) -> str:
     sig = signieren("heute", datum, geheimnis)
     return f"{basis}/heute?d={datum}&sig={sig}"
+
+
+def ranking_url(basis: str, ranking_id: str, geheimnis: str) -> str:
+    sig = signieren("ranking", ranking_id, geheimnis)
+    return f"{basis}/ranking?id={ranking_id}&sig={sig}"

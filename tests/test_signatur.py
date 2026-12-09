@@ -13,3 +13,12 @@ def test_urls():
     assert heute_url("https://x.de", "2026-11-30", "geheim") == (
         "https://x.de/heute?d=2026-11-30&sig=f10f12f1aae27fed6ed9bf97f850b935"
     )
+
+
+def test_ranking_url():
+    from clips.signatur import ranking_url
+
+    assert signieren("ranking", "r1", "geheim") == "5b3891cf2da9780725c34e46f42bcfa9"
+    assert ranking_url("https://x.de", "r1", "geheim") == (
+        "https://x.de/ranking?id=r1&sig=5b3891cf2da9780725c34e46f42bcfa9"
+    )

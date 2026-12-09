@@ -130,3 +130,29 @@ def test_einstieg_per_modul(tmp_path):
     )
     assert r.returncode == 0, r.stderr
     assert zustand.laden(eigen).meldungen == {"a|d": 5}
+
+
+def test_ranking_hoeherer_status_gewinnt():
+    def r(status, wer):
+        return {"status": status, "wer": wer}
+
+    eigen = Zustand(rankings={
+        "a": r("vorgeschlagen", "eigen"),
+        "b": r("fertig", "eigen"),
+        "c": r("rendern", "eigen"),
+        "d": r("fehler", "eigen"),
+        "nur_eigen": r("vorgeschlagen", "eigen"),
+    })
+    fremd = Zustand(rankings={
+        "a": r("rendern", "fremd"),
+        "b": r("rendern", "fremd"),
+        "c": r("rendern", "fremd"),
+        "d": r("vorgeschlagen", "fremd"),
+        "nur_fremd": r("fehler", "fremd"),
+    })
+    z = zusammenfuehren(eigen, fremd)
+    assert {k: (v["status"], v["wer"]) for k, v in z.rankings.items()} == {
+        "a": ("rendern", "fremd"), "b": ("fertig", "eigen"), "c": ("rendern", "eigen"),
+        "d": ("vorgeschlagen", "fremd"), "nur_eigen": ("vorgeschlagen", "eigen"),
+        "nur_fremd": ("fehler", "fremd"),
+    }

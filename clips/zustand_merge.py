@@ -14,6 +14,7 @@ from clips.zustand import Zustand
 
 # Je Clip gewinnt der weiteste Stand; bei Gleichstand der eigene Eintrag.
 RANG = {"hochgeladen": 4, "verarbeitung": 3, "gemeldet": 2, "fehler": 1}
+RANG_RANKING = {"fertig": 4, "rendern": 3, "vorgeschlagen": 2, "fehler": 1}
 IM_POSTFACH = ("hochgeladen", "verarbeitung")
 
 
@@ -30,6 +31,13 @@ def _je_schluessel(eigen: dict, fremd: dict, wahl) -> dict:
         else:
             ergebnis[k] = eigen[k] if k in eigen else fremd[k]
     return ergebnis
+
+
+def _hoeherer_ranking(eigen: dict, fremd: dict) -> dict:
+    """Der weitere Stand gewinnt; bei Gleichstand der eigene Eintrag."""
+    if RANG_RANKING.get(fremd.get("status"), 0) > RANG_RANKING.get(eigen.get("status"), 0):
+        return fremd
+    return eigen
 
 
 def zusammenfuehren(eigen: Zustand, fremd: Zustand) -> Zustand:
@@ -51,6 +59,7 @@ def zusammenfuehren(eigen: Zustand, fremd: Zustand) -> Zustand:
             eigen.archiv_bis, fremd.archiv_bis, lambda a, b: a if _zeit(a) <= _zeit(b) else b
         ),
         uploads=uploads,
+        rankings=_je_schluessel(eigen.rankings, fremd.rankings, _hoeherer_ranking),
     )
 
 
