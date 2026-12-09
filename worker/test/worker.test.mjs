@@ -287,7 +287,10 @@ test("ranking-seite-status-rendern-und-fertig", async () => {
   const s2 = await signieren("ranking", "r2", "geheim");
   const h2 = await (await worker.fetch(anfrage(`/ranking?id=r2&sig=${s2}`), ENV)).text();
   assert.match(h2, /Fertig, Freigabe über die Meldung/);
-  assert.doesNotMatch(h2, /<form/);
+  // Nur der Knopf zum erneuten Senden, kein Bearbeitungsformular
+  assert.equal((h2.match(/<form/g) || []).length, 1);
+  assert.ok(h2.includes(`/melden?id=r2&amp;sig=${s2}`));
+  assert.match(h2, /Meldung erneut senden/);
 });
 
 test("rendern-dispatch", async () => {
@@ -450,4 +453,45 @@ test("ersatzclip-ohne-kurztitel-behaelt-zeilentitel", async () => {
   r.ersatz[0].kurztitel = null;
   const a = await auswahlVon(gueltigeFelder({ clip_4: "e1" }), { r1: r });
   assert.deepEqual(a[4], { clip: "e1", kurztitel: "Kurz c5" });
+});
+
+// ---- Schluss-Review F6: Meldung erneut senden ----
+
+async function meldenAnfrage(id, geheimnis = "geheim") {
+  const sig = await signieren("ranking", id, geheimnis);
+  return new Request(`https://w.example/melden?id=${id}&sig=${sig}`, { method: "POST" });
+}
+
+test("melden-dispatch-mit-leerer-auswahl", async () => {
+  const aufrufe = stubRankings({ r2: rankingEintrag({ status: "fertig" }) });
+  const antwort = await worker.fetch(await meldenAnfrage("r2"), ENV);
+  assert.equal(antwort.status, 200);
+  assert.match(await antwort.text(), /Meldung wird erneut gesendet/);
+  const d = aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL);
+  assert.equal(d.length, 1);
+  assert.equal(d[0].opts.headers.Authorization, "Bearer tok");
+  const body = JSON.parse(d[0].opts.body);
+  assert.equal(body.ref, "main");
+  assert.equal(body.inputs.ranking_id, "r2");
+  assert.equal(body.inputs.auswahl, "[]");
+});
+
+test("melden-falsche-signatur-403-und-nur-bei-fertig", async () => {
+  const aufrufe = stubRankings({ r1: rankingEintrag(), r3: rankingEintrag({ status: "rendern" }) });
+  const schlecht = await worker.fetch(new Request("https://w.example/melden?id=r1&sig=deadbeef", { method: "POST" }), ENV);
+  assert.equal(schlecht.status, 403);
+  assert.equal((await worker.fetch(await meldenAnfrage("r1"), ENV)).status, 400);
+  assert.equal((await worker.fetch(await meldenAnfrage("r3"), ENV)).status, 400);
+  assert.equal((await worker.fetch(anfrage("/melden?id=r1&sig=x"), ENV)).status, 404);
+  assert.equal(aufrufe.filter((a) => a.url === RANKING_DISPATCH_URL).length, 0);
+});
+
+test("melden-dispatch-fehler-502-ohne-details", async () => {
+  globalThis.fetch = async (url) =>
+    String(url) === RANKINGS_URL
+      ? new Response(JSON.stringify({ r2: rankingEintrag({ status: "fertig" }) }), { status: 200 })
+      : new Response("secret detail", { status: 401 });
+  const antwort = await worker.fetch(await meldenAnfrage("r2"), ENV);
+  assert.equal(antwort.status, 502);
+  assert.doesNotMatch(await antwort.text(), /secret|tok/);
 });

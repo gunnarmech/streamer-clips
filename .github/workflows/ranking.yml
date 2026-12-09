@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       auswahl:
-        description: Auswahl als JSON (Liste aus clip und kurztitel, Platz 5 bis 1)
+        description: Auswahl als JSON (Liste aus clip und kurztitel, Platz 5 bis 1; "[]" sendet nur die Meldung eines fertigen Rankings erneut)
         required: true
         type: string
 

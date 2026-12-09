@@ -184,12 +184,14 @@ function belegteClips(rankings, eigeneId) {
   return belegt;
 }
 
-function statusSeite(ranking) {
+function statusSeite(ranking, id, sig, origin) {
   if (ranking.status === "rendern") {
     return seite("Rendern", "<h1>Wird gerendert, Meldung kommt per ntfy</h1>");
   }
   if (ranking.status === "fertig") {
-    return seite("Fertig", "<h1>Fertig, Freigabe über die Meldung</h1>");
+    const ziel = `${origin}/melden?id=${encodeURIComponent(id)}&sig=${encodeURIComponent(sig)}`;
+    return seite("Fertig", `<h1>Fertig, Freigabe über die Meldung</h1>
+<form method="post" action="${esc(ziel)}"><button type="submit">Meldung erneut senden</button></form>`);
   }
   return seite("Ranking", "<p>Dieses Ranking ist nicht mehr bearbeitbar.</p>");
 }
@@ -227,7 +229,7 @@ async function rankingSeite(url, env) {
   const z = await rankingZugriff(url, env);
   if (z.antwort) return z.antwort;
   const { id, sig, ranking, rankings } = z;
-  if (ranking.status !== "vorgeschlagen") return statusSeite(ranking);
+  if (ranking.status !== "vorgeschlagen") return statusSeite(ranking, id, sig, url.origin);
   const belegt = belegteClips(rankings, id);
   const plaetze = ranking.plaetze || [];
   const ersatz = ranking.ersatz || [];
@@ -277,10 +279,10 @@ function auswahlPruefen(form, ranking) {
 async function rendern(url, request, env) {
   const z = await rankingZugriff(url, env);
   if (z.antwort) return z.antwort;
-  const { id, ranking, rankings } = z;
+  const { id, sig, ranking, rankings } = z;
   if (ranking.status === "rendern") return seite("Rendern", "<h1>Rendern läuft schon</h1>");
   if (ranking.status === "fertig") return seite("Fertig", "<h1>Ranking ist schon fertig</h1>");
-  if (ranking.status !== "vorgeschlagen") return statusSeite(ranking);
+  if (ranking.status !== "vorgeschlagen") return statusSeite(ranking, id, sig, url.origin);
   let form;
   try {
     form = await request.formData();
@@ -293,6 +295,11 @@ async function rendern(url, request, env) {
   if (auswahl.some((a) => belegt.has(a.clip))) {
     return seite("Clip schon verwendet", "<p>Clip schon verwendet. Bitte zurück und tauschen.</p>", 400);
   }
+  return rankingDispatch(env, id, auswahl, "Rendern gestartet, Meldung kommt in etwa 10 Minuten");
+}
+
+// Startet ranking.yml; Antworttexte ohne Details aus GitHub.
+async function rankingDispatch(env, id, auswahl, erfolg) {
   const fehler = () =>
     seite("Fehler", "<p>Rendern fehlgeschlagen. Bitte später erneut versuchen.</p>", 502);
   let antwort;
@@ -313,7 +320,18 @@ async function rendern(url, request, env) {
     return fehler();
   }
   if (!antwort.ok) return fehler();
-  return seite("Rendern", "<h1>Rendern gestartet, Meldung kommt in etwa 10 Minuten</h1>");
+  return seite("Rendern", `<h1>${erfolg}</h1>`);
+}
+
+// Fertiges Ranking: Meldung erneut senden (Python sendet nur, wenn die erste scheiterte).
+async function melden(url, env) {
+  const z = await rankingZugriff(url, env);
+  if (z.antwort) return z.antwort;
+  const { id, ranking } = z;
+  if (ranking.status !== "fertig") {
+    return seite("Nicht möglich", "<p>Meldung nur für fertige Rankings möglich.</p>", 400);
+  }
+  return rankingDispatch(env, id, [], "Meldung wird erneut gesendet, kommt in etwa 2 Minuten");
 }
 
 export default {
@@ -324,6 +342,7 @@ export default {
     if (url.pathname === "/heute" && methode === "GET") return heute(url, env);
     if (url.pathname === "/ranking" && methode === "GET") return rankingSeite(url, env);
     if (url.pathname === "/rendern" && methode === "POST") return rendern(url, request, env);
+    if (url.pathname === "/melden" && methode === "POST") return melden(url, env);
     return nackt(404);
   },
 };

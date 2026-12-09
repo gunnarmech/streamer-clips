@@ -360,3 +360,50 @@ def test_teile_bauen_fenster_enden_an_echter_dateidauer(tmp_path, monkeypatch):
 def test_gesamt_einpassen_zielt_auf_mindestens_61_5():
     f = ranking._gesamt_einpassen([(0.0, 12.0)] * 5, [14.0] * 5)
     assert sum(e - s for s, e in f) >= 61.5 - 1e-6
+
+
+def _fertig_mit_fehler():
+    z = zustand("fertig")
+    z.clips["r-r1"] = {"status": "fehler", "art": "ranking", "asset_url": "https://x/r-r1.mp4"}
+    return z
+
+
+def test_fertig_mit_fehlgeschlagener_meldung_sendet_erneut(tmp_path):
+    s = Spuren()
+    z = s.lauf(_fertig_mit_fehler(), tmp_path, a=[])
+    assert z.clips["r-r1"]["status"] == "gemeldet"
+    assert len(s.meldungen) == 1 and s.meldungen[0][0] == "Ranking fertig: Top 5 Trymacs Rage Momente"
+    assert s.render_aufrufe == 0 and s.uploads == [] and s.hinweise == []
+    assert z.rankings["r1"]["status"] == "fertig"
+
+
+def test_erneute_meldung_scheitert_bleibt_fehler(tmp_path):
+    s = Spuren()
+
+    def kaputt(titel, text):
+        raise RuntimeError("ntfy")
+
+    s.melden = kaputt
+    z = s.lauf(_fertig_mit_fehler(), tmp_path, a=[])
+    assert z.clips["r-r1"]["status"] == "fehler"
+    assert len(s.hinweise) == 1 and s.render_aufrufe == 0
+
+
+def test_fertig_ohne_fehlerclip_bleibt_schon_fertig(tmp_path):
+    for clips in ({}, {"r-r1": {"status": "gemeldet", "asset_url": "https://x/r-r1.mp4"}},
+                  {"r-r1": {"status": "fehler"}}):
+        s = Spuren()
+        z = zustand("fertig")
+        z.clips.update(clips)
+        z = s.lauf(z, tmp_path, a=[])
+        assert s.meldungen == [] and s.render_aufrufe == 0
+        assert len(s.hinweise) == 1 and "schon fertig" in s.hinweise[0][0]
+
+
+def test_auswahl_lesen_leer_nur_bei_fertig():
+    assert auswahl_lesen("[]", ranking_dict("fertig")) == []
+    for status in ("vorgeschlagen", "rendern", "fehler"):
+        with pytest.raises(ValueError):
+            auswahl_lesen("[]", ranking_dict(status))
+    with pytest.raises(ValueError):
+        auswahl_lesen(json.dumps(auswahl()[:4]), ranking_dict("fertig"))

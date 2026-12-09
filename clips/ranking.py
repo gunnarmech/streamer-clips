@@ -38,6 +38,8 @@ def auswahl_lesen(text: str, ranking: dict) -> list[dict]:
     except (ValueError, TypeError):
         raise ValueError("Auswahl ist kein gueltiges JSON") from None
     erlaubt = {k["id"] for k in ranking.get("plaetze", []) + ranking.get("ersatz", [])}
+    if roh == [] and ranking.get("status") == "fertig":
+        return []  # nur fuer "Meldung erneut senden"
     if not isinstance(roh, list) or len(roh) != PLAETZE:
         raise ValueError(f"Auswahl braucht genau {PLAETZE} Eintraege")
     ergebnis: list[dict] = []
@@ -175,6 +177,18 @@ def lauf(
         sagen(f"Ranking fehlgeschlagen: {ranking_id}", "Ranking nicht im Zustand gefunden")
         return z
     if r.get("status") == "fertig":
+        c = z.clips.get(f"r-{ranking_id}")
+        if c and c.get("asset_url") and c.get("status") == "fehler":
+            # Video ist hochgeladen, nur die Meldung ist gescheitert: ohne Render erneut senden.
+            try:
+                melden(f"Ranking fertig: {r.get('titel', ranking_id)}", f"{PLAETZE} Clips")
+                c["status"] = "gemeldet"
+            except Exception as fehler:
+                sagen(
+                    f"Meldung fehlgeschlagen: {r.get('login')}",
+                    f"r-{ranking_id}: {type(fehler).__name__}: {str(fehler)[:200]}",
+                )
+            return z
         sagen(f"Ranking schon fertig: {r.get('titel', ranking_id)}", "Ranking schon fertig, nichts getan")
         return z
 
@@ -272,7 +286,8 @@ def main() -> None:
         print(f"Auswahl ungueltig: {fehler}", file=sys.stderr)
         raise SystemExit(2)
 
-    letzte_url: dict[str, str] = {}
+    bisher = z.clips.get(f"r-{ranking_id}") or {}
+    letzte_url: dict[str, str] = {"url": bisher["asset_url"]} if bisher.get("asset_url") else {}
 
     def hoch(p: Path) -> str:
         letzte_url["url"] = speicher.hochladen(p, env["GITHUB_REPOSITORY"])
