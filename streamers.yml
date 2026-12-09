@@ -2,6 +2,7 @@ archiv_pro_tag: 3
 tiktok_limit_24h: 5
 llm_modelle:
   - nvidia/nemotron-3-ultra-550b-a55b:free
+  - nvidia/nemotron-3.5-super-vl:free
   - google/gemma-4-31b-it:free
   - google/gemma-4-26b-a4b-it:free
 streamers:
