@@ -1,0 +1,147 @@
+"""Ranking-Render: fuenf Teile (Platz 5 bis 1) mit Titel und wachsender Liste zu einem Video."""
+
+import tempfile
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+
+from clips.schnitt import (
+    CRF,
+    CRF_KLEIN,
+    MAX_BYTES,
+    SCHRIFTDATEI,
+    _ffmpeg_befehl,
+    _lauf,
+    _lesbar,
+    _pfad,
+)
+from clips.untertitel import Wort, ass_text
+from clips.zuschnitt import CLIPBEREICH
+
+LISTE_UNTEN = 760
+LISTE_ZEILE = 64
+TITEL_Y = 90
+TITEL_GROESSE = 60
+LISTE_GROESSE = 46
+LISTE_X = 40
+# Mitte des Clipbereichs (860 + 940 / 2)
+UNTERTITEL_Y = CLIPBEREICH[1] + CLIPBEREICH[3] // 2
+
+
+@dataclass
+class Teil:
+    platz: int
+    quelle: Path
+    start: float
+    ende: float
+    kurztitel: str
+    crop: str
+    woerter: list[Wort]
+
+
+def kurztitel_saeubern(text: str, max_zeichen: int = 32) -> str:
+    ohne_steuer = "".join(
+        " " if c.isspace() else c for c in text if c.isspace() or unicodedata.category(c) != "Cc"
+    )
+    sauber = _lesbar(ohne_steuer)
+    if not sauber:
+        return "Moment"
+    if len(sauber) > max_zeichen:
+        sauber = sauber[: max_zeichen - 1].rstrip() + "…"
+    return sauber
+
+
+def listen_zeilen(teile: list[Teil], aktueller_platz: int) -> list[tuple[int, str]]:
+    """Zeilen fuer die Plaetze 5 bis aktueller_platz; Platz 5 unten, die Liste waechst nach oben."""
+    nach_platz = {t.platz: t for t in teile}
+    return [
+        (LISTE_UNTEN - (5 - p) * LISTE_ZEILE, f"{p}. {nach_platz[p].kurztitel}")
+        for p in range(5, aktueller_platz - 1, -1)
+    ]
+
+
+def _text(datei: Path, inhalt: str) -> Path:
+    datei.write_text(inhalt, encoding="utf-8")
+    return datei
+
+
+def segment_filter(
+    teil: Teil,
+    titel: str,
+    zeilen: list[tuple[int, str]],
+    ass_pfad: Path | None,
+    fonts_dir: Path,
+    textdir: Path,
+) -> str:
+    x, y, _, _ = CLIPBEREICH
+    schrift = _pfad(fonts_dir / SCHRIFTDATEI)
+    # Die Zeit im Filter beginnt mit -ss bei 0, setpts haelt Bild und Untertitel in Gleichlauf
+    stufen = [
+        "[0:v]setpts=PTS-STARTPTS,split[a][b]",
+        "[a]scale=-2:1920,crop=1080:1920,boxblur=40:3,eq=brightness=-0.08[bg]",
+        f"[b]{teil.crop}[fg]",
+    ]
+    texte = [
+        f"drawtext=fontfile={schrift}:textfile={_pfad(_text(textdir / 'titel.txt', titel))}"
+        f":fontsize={TITEL_GROESSE}:expansion=none:fontcolor=yellow:borderw=4:bordercolor=black"
+        f":x=(w-text_w)/2:y={TITEL_Y}"
+    ]
+    for i, (zy, zeile) in enumerate(zeilen):
+        datei = _text(textdir / f"liste{i}.txt", zeile)
+        texte.append(
+            f"drawtext=fontfile={schrift}:textfile={_pfad(datei)}:fontsize={LISTE_GROESSE}"
+            f":expansion=none:fontcolor=white:borderw=4:bordercolor=black:x={LISTE_X}:y={zy}"
+        )
+    if ass_pfad is not None:
+        texte.append(f"subtitles={_pfad(ass_pfad)}:fontsdir={_pfad(fonts_dir)}")
+    stufen.append(f"[bg][fg]overlay={x}:{y}," + ",".join(texte) + "[out]")
+    return ";".join(stufen)
+
+
+def _segment_befehl(ffmpeg: str, teil: Teil, graph: str, ziel: Path, crf: int) -> list[str]:
+    cmd = _ffmpeg_befehl(ffmpeg, teil.quelle, graph, ziel, crf)
+    cmd[2:2] = ["-ss", f"{teil.start:.3f}", "-to", f"{teil.ende:.3f}"]
+    return cmd
+
+
+def _teile_rendern(
+    teile: list[Teil], titel: str, ffmpeg: str, fonts_dir: Path, tmp: Path, crf: int
+) -> list[Path]:
+    dateien = []
+    for teil in teile:
+        textdir = tmp / f"p{teil.platz}"
+        textdir.mkdir(exist_ok=True)
+        ass = ass_text(teil.woerter, y_mitte=UNTERTITEL_Y, versatz=teil.start)
+        ass_pfad = _text(textdir / "u.ass", ass) if ass else None
+        graph = segment_filter(
+            teil, titel, listen_zeilen(teile, teil.platz), ass_pfad, fonts_dir, textdir
+        )
+        ziel = tmp / f"teil{teil.platz}-{crf}.mp4"
+        _lauf(_segment_befehl(ffmpeg, teil, graph, ziel, crf))
+        dateien.append(ziel)
+    return dateien
+
+
+def _zusammenfuegen(dateien: list[Path], liste: Path, ziel: Path, ffmpeg: str) -> None:
+    liste.write_text(
+        "".join(f"file '{str(d).replace(chr(92), '/')}'\n" for d in dateien), encoding="utf-8"
+    )
+    _lauf([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(liste), "-c", "copy",
+           "-movflags", "+faststart", str(ziel)])
+
+
+def rendern_ranking(teile: list[Teil], titel: str, ziel: Path, ffmpeg: str = "ffmpeg") -> float:
+    """Rendert die Teile in Reihenfolge 5 bis 1 und fuegt sie ohne Neukodierung zusammen.
+    Ist das Ergebnis ueber MAX_BYTES, wird einmal mit CRF_KLEIN neu gerendert."""
+    fonts_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+    geordnet = sorted(teile, key=lambda t: -t.platz)
+    with tempfile.TemporaryDirectory(prefix="ranking-") as tmp_name:
+        tmp = Path(tmp_name)
+        for crf in (CRF, CRF_KLEIN):
+            dateien = _teile_rendern(geordnet, titel, ffmpeg, fonts_dir, tmp, crf)
+            _zusammenfuegen(dateien, tmp / f"liste{crf}.txt", Path(ziel), ffmpeg)
+            if Path(ziel).stat().st_size <= MAX_BYTES:
+                break
+    if Path(ziel).stat().st_size > MAX_BYTES:
+        raise RuntimeError("Ranking ist auch bei hoeherer Kompression ueber 64 MB")
+    return sum(t.ende - t.start for t in geordnet)
