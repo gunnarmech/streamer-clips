@@ -15,8 +15,9 @@ def _rfc3339(zeit: datetime) -> str:
 
 class Twitch:
     def __init__(self, client_id: str, client_secret: str, session: requests.Session | None = None):
-        self._client_id = client_id
-        self._client_secret = client_secret
+        # Mitkopierter Leerraum aus Secrets fuehrt sonst zu "invalid client".
+        self._client_id = client_id.strip()
+        self._client_secret = client_secret.strip()
         self._session = session or requests.Session()
         self._token: str | None = None
 
@@ -31,8 +32,13 @@ class Twitch:
             timeout=TIMEOUT,
         )
         if not antwort.ok:
-            # Keine Antwortdetails und keine Zugangsdaten in der Meldung.
-            raise RuntimeError(f"Twitch-Token konnte nicht geholt werden (HTTP {antwort.status_code})")
+            # Twitchs Begruendung ist ein fester Text ("invalid client"); Zugangsdaten nie in die Meldung.
+            try:
+                grund = str(antwort.json().get("message", ""))[:80]
+            except ValueError:
+                grund = ""
+            zusatz = f": {grund}" if grund else ""
+            raise RuntimeError(f"Twitch-Token konnte nicht geholt werden (HTTP {antwort.status_code}{zusatz})")
         self._token = antwort.json()["access_token"]
         return self._token
 
