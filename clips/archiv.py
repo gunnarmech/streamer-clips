@@ -138,7 +138,7 @@ def main() -> None:
             env["NTFY_KANAL"], titel, text, anhang=url, klick=url,
             knopf=("Freigeben", freigabe_url(env["WORKER_URL"], c.id, env["FREIGABE_SECRET"])),
         )
-        z.clips[c.id].update(layout=g.layout, ueberschrift=g.ueberschrift)
+        z.clips[c.id].update(layout=g.layout, ueberschrift=g.ueberschrift, start=g.start)
 
     with tempfile.TemporaryDirectory(prefix="clips-") as tmp:
         try:

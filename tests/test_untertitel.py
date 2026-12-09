@@ -63,6 +63,11 @@ def test_versatz():
     assert "alt" not in d[0]
 
 
+def test_versatz_wort_ueber_nullpunkt_beginnt_bei_null():
+    d = zeilen(ass_text([Wort("halb", 9.8, 10.4)], versatz=10.0))
+    assert d[0].startswith("Dialogue: 0,0:00:00.00,0:00:00.40,Clip,")
+
+
 def _falsches_whisper(monkeypatch):
     geladen = []
 

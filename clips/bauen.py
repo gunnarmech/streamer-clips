@@ -5,13 +5,16 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from clips import erkennung, layout as layout_modul
+from clips import erkennung, kern, layout as layout_modul, moment
 from clips.modell import Clip
 from clips.schnitt import rendern
 from clips.sprachmodell import ueberschrift as ueberschrift_modell, ueberschrift_rueckfall
-from clips.untertitel import ass_text, einblenden, transkribieren
+from clips.untertitel import Wort, ass_text, einblenden, transkribieren
 
 UNTERTITEL_Y = 1390
+EINZEL_FRIST_S = 45  # Obergrenze fuer den Modellaufruf der Momentbewertung je Einzelclip
+MIN_SCHNITT_S = 1.5  # kuerzere Vorlaeufe werden nicht abgeschnitten
+MIN_REST_S = 8.0  # so viel Clip muss nach dem Schnitt mindestens bleiben
 
 
 def _melden(text: str, fehler: Exception) -> None:
@@ -51,6 +54,45 @@ class Gebaut:
     pfad: Path
     layout: str
     ueberschrift: str | None
+    start: float = 0.0
+
+
+def einzel_start(b: moment.Bewertung | None, woerter: list[Wort], dauer: float) -> float:
+    """Sekunde, ab der ein Einzelclip beginnt: kontext_start, an den Beginn des gerade
+    gesprochenen Worts gezogen. 0.0 (kein Schnitt), wenn der Schnitt unter MIN_SCHNITT_S laege
+    oder weniger als MIN_REST_S Clip uebrig blieben."""
+    if b is None:
+        return 0.0
+    start = b.kontext_start
+    for w in woerter:
+        if w.start <= start < w.ende:
+            start = w.start
+            break
+    if start < MIN_SCHNITT_S or dauer - start < MIN_REST_S:
+        return 0.0
+    return start
+
+
+def _einzel_start_ermitteln(
+    clip: Clip, quelle: Path, woerter: list[Wort], name: str,
+    modelle: list[str] | None, schluessel: str | None,
+) -> float:
+    """Momentbewertung fuer einen Clip; jeder Fehler heisst: kein Schnitt."""
+    if not schluessel or not modelle:
+        return 0.0
+    try:
+        laut = kern.lautheit(quelle)
+        eintrag = {
+            "id": clip.id, "titel": clip.title, "dauer": clip.duration, "woerter": woerter,
+            "spitzen": kern.spitzen(laut, 0.0, clip.duration),
+        }
+        bewertungen = moment.bewerten(
+            [eintrag], modelle, schluessel, frist_s=EINZEL_FRIST_S, name=name
+        )
+    except Exception as fehler:
+        _melden("Momentbewertung fehlgeschlagen", fehler)
+        return 0.0
+    return einzel_start((bewertungen or {}).get(clip.id), woerter, clip.duration)
 
 
 def bauen(
@@ -74,10 +116,11 @@ def bauen(
     except Exception as fehler:
         _melden("Ueberschrift fehlgeschlagen", fehler)
         titelzeile = ueberschrift_rueckfall(clip.title)
+    start = _einzel_start_ermitteln(clip, quelle, woerter, name, modelle, schluessel)
     ass = None
     # Untertitel bei y=1390: bei breit im unscharfen Rand unter dem Clipband (656 bis 1264),
     # in den Layouts im unteren Bildbereich ueber dem Inhalt.
-    ass_inhalt = ass_text(woerter, y_mitte=UNTERTITEL_Y) if einblenden() else None
+    ass_inhalt = ass_text(woerter, y_mitte=UNTERTITEL_Y, versatz=start) if einblenden() else None
     if ass_inhalt is not None:
         ass = ordner / f"{clip.id}.ass"
         ass.write_text(ass_inhalt, encoding="utf-8")
@@ -87,12 +130,15 @@ def bauen(
     try:
         rendern(
             quelle, ziel, None, ass, art=art, ausschnitte=boxen, ueberschrift=titelzeile,
-            meiden=layout_modul.gesichtsbereiche(einordnung, boxen),
+            meiden=layout_modul.gesichtsbereiche(einordnung, boxen), start=start,
         )
     except Exception as fehler:
         if art == "breit":
             raise
         _melden("Layout-Render fehlgeschlagen, breit", fehler)
         art = "breit"
-        rendern(quelle, ziel, None, ass, art="breit", ausschnitte=None, ueberschrift=titelzeile)
-    return Gebaut(ziel, art, titelzeile)
+        rendern(
+            quelle, ziel, None, ass, art="breit", ausschnitte=None, ueberschrift=titelzeile,
+            start=start,
+        )
+    return Gebaut(ziel, art, titelzeile, start)

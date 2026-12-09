@@ -109,9 +109,12 @@ def filtergraph(
     return ";".join(stufen)
 
 
-def _ffmpeg_befehl(ffmpeg: str, quelle: Path, graph: str, ziel: Path, crf: int) -> list[str]:
+def _ffmpeg_befehl(
+    ffmpeg: str, quelle: Path, graph: str, ziel: Path, crf: int, start: float = 0.0
+) -> list[str]:
+    vorlauf = ["-ss", f"{start:.3f}"] if start > 0 else []
     return [
-        ffmpeg, "-y", "-i", str(quelle),
+        ffmpeg, "-y", *vorlauf, "-i", str(quelle),
         "-filter_complex", graph,
         "-map", "[out]", "-map", "0:a?",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
@@ -234,8 +237,10 @@ def rendern(
     ausschnitte: list[Box] | None = None,
     ueberschrift: str | None = None,
     meiden: list[tuple[int, int]] | None = None,
+    start: float = 0.0,
 ) -> None:
     """Rendert unter MAX_BYTES; ist das Ergebnis zu gross, einmal mit crf 26 neu.
+    Mit start (Sekunden) beginnt das Video dort, das Ende bleibt (-ss vor dem Eingang).
     Ohne titel (None oder leer) kommt kein Titel ins Bild. Mit ueberschrift oder
     einem anderen art als "breit" wird der Layout-Graph benutzt."""
     fonts_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
@@ -249,8 +254,8 @@ def rendern(
             graph = filtergraph(
                 titel_zeilen(titel) if titel else [], ass_pfad, fonts_dir, Path(tmp)
             )
-        _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF))
+        _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF, start))
         if Path(ziel).stat().st_size > MAX_BYTES:
-            _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF_KLEIN))
+            _lauf(_ffmpeg_befehl(ffmpeg, quelle, graph, ziel, CRF_KLEIN, start))
     if Path(ziel).stat().st_size > MAX_BYTES:
         raise RuntimeError("Clip ist auch bei hoeherer Kompression ueber 64 MB")

@@ -270,3 +270,19 @@ def test_layout_render_breit_mit_ueberschrift(tmp_path):
     ziel = tmp_path / "out.mp4"
     rendern(quelle, ziel, None, None, ffmpeg=ff, ueberschrift="Kroko Grund")
     assert re.search(r"Video:.*\b1080x1920\b", info(ff, ziel))
+
+
+def test_rendern_start_setzt_ss_vor_eingang(monkeypatch, tmp_path):
+    aufrufe = []
+    monkeypatch.setattr("clips.schnitt.subprocess.run", _fake_ffmpeg([10], aufrufe))
+    rendern(tmp_path / "q.mp4", tmp_path / "o.mp4", None, None, start=7.5)
+    cmd = aufrufe[0]
+    i = cmd.index("-ss")
+    assert cmd[i:i + 4] == ["-ss", "7.500", "-i", str(tmp_path / "q.mp4")]
+
+
+def test_rendern_ohne_start_kein_ss(monkeypatch, tmp_path):
+    aufrufe = []
+    monkeypatch.setattr("clips.schnitt.subprocess.run", _fake_ffmpeg([10], aufrufe))
+    rendern(tmp_path / "q.mp4", tmp_path / "o.mp4", None, None)
+    assert "-ss" not in aufrufe[0]

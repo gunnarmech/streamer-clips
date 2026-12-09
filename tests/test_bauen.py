@@ -40,6 +40,7 @@ from clips.erkennung import Gruppe
 from clips.gesicht import Box
 from clips.suche import meldung_frisch
 from clips.archiv import meldung_archiv
+from clips.moment import Bewertung
 from clips.untertitel import Wort
 
 
@@ -51,6 +52,20 @@ def stuetzen(monkeypatch, tmp_path):
     monkeypatch.setattr(bauen, "transkribieren", lambda p: [Wort("Hallo", 0, 1), Wort("Welt", 1, 2)])
     monkeypatch.setattr(bauen, "einblenden", lambda: False)
     monkeypatch.setattr(bauen.erkennung, "finden", lambda p: ([], 0, 0))
+    z["bewertung"] = None
+    z["bewerten_aufrufe"] = []
+    monkeypatch.setattr(bauen.kern, "lautheit", lambda p: [0.0])
+    monkeypatch.setattr(bauen.kern, "spitzen", lambda laut, a, b: [])
+
+    def fake_bewerten(clips, modelle, schluessel, session=None, frist_s=None, name=""):
+        z["bewerten_aufrufe"].append(
+            {"clips": clips, "modelle": modelle, "schluessel": schluessel, "frist_s": frist_s, "name": name}
+        )
+        if isinstance(z["bewertung"], Exception):
+            raise z["bewertung"]
+        return None if z["bewertung"] is None else {clips[0]["id"]: z["bewertung"]}
+
+    monkeypatch.setattr(bauen.moment, "bewerten", fake_bewerten)
 
     def fake_ueberschrift(titel, text, name, modelle, schluessel):
         z["ueberschrift_text"] = text
@@ -59,8 +74,8 @@ def stuetzen(monkeypatch, tmp_path):
     monkeypatch.setattr(bauen, "ueberschrift_modell", fake_ueberschrift)
 
     def fake_rendern(quelle, ziel, titel, ass_pfad, ffmpeg="ffmpeg", art="breit",
-                     ausschnitte=None, ueberschrift=None, meiden=None):
-        z["aufrufe"].append({"art": art, "ausschnitte": ausschnitte, "ass_pfad": ass_pfad,
+                     ausschnitte=None, ueberschrift=None, meiden=None, start=0.0):
+        z["aufrufe"].append({"start": start, "art": art, "ausschnitte": ausschnitte, "ass_pfad": ass_pfad,
                              "ueberschrift": ueberschrift, "meiden": meiden})
         if z["render_fehler"] and art != "breit":
             raise RuntimeError("ffmpeg")
@@ -157,7 +172,7 @@ def test_bauen_render_fehler_meldet_typ(stuetzen, monkeypatch, tmp_path, capsys)
 
 def test_bauen_untertitel_wenn_einblenden(stuetzen, monkeypatch, tmp_path):
     monkeypatch.setattr(bauen, "einblenden", lambda: True)
-    monkeypatch.setattr(bauen, "ass_text", lambda w, y_mitte: "ASS")
+    monkeypatch.setattr(bauen, "ass_text", lambda w, y_mitte, versatz=0.0: "ASS")
     bauen.bauen(CLIP, tmp_path)
     assert stuetzen["aufrufe"][-1]["ass_pfad"] == tmp_path / "abc.ass"
 
@@ -184,3 +199,74 @@ def test_workflows_haben_openrouter_schluessel():
         w = yaml.safe_load((wf / datei).read_text(encoding="utf-8"))
         envs = [s.get("env", {}) for s in w["jobs"][job]["steps"]]
         assert any(e.get("OPENROUTER_API_KEY") == "${{ secrets.OPENROUTER_API_KEY }}" for e in envs)
+
+
+def bew(kontext_start=7.5, moment=10.0):
+    return Bewertung(8, True, "w", "Kurz Titel", None, kontext_start, moment, moment + 3, "")
+
+
+def test_einzel_start_an_wortgrenze():
+    w = [Wort("Wir", 7.5, 7.7), Wort("sind", 7.9, 8.0)]
+    assert bauen.einzel_start(bew(kontext_start=7.6), w, 21.0) == 7.5
+
+
+def test_einzel_start_kleiner_schnitt_entfaellt():
+    assert bauen.einzel_start(bew(kontext_start=1.2), [], 21.0) == 0.0
+
+
+def test_einzel_start_rest_unter_acht_entfaellt():
+    assert bauen.einzel_start(bew(kontext_start=14.0), [], 21.0) == 0.0
+
+
+def test_einzel_start_ohne_bewertung_null():
+    assert bauen.einzel_start(None, [], 21.0) == 0.0
+
+
+def test_bauen_reicht_start_an_rendern(stuetzen, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        bauen, "transkribieren", lambda p: [Wort("Wir", 7.5, 7.7), Wort("sind", 7.9, 8.0)]
+    )
+    stuetzen["bewertung"] = bew(kontext_start=7.6)
+    g = bauen.bauen(CLIP, tmp_path, "Trymacs", ["m"], "k")
+    assert stuetzen["aufrufe"][-1]["start"] == 7.5 and g.start == 7.5
+    a = stuetzen["bewerten_aufrufe"][0]
+    assert a["frist_s"] == bauen.EINZEL_FRIST_S == 45 and a["name"] == "Trymacs"
+    assert a["modelle"] == ["m"] and a["schluessel"] == "k"
+    assert a["clips"][0]["id"] == "abc" and a["clips"][0]["dauer"] == 30.0
+
+
+def test_bauen_ohne_schluessel_kein_modellaufruf(stuetzen, tmp_path):
+    g = bauen.bauen(CLIP, tmp_path)
+    assert stuetzen["bewerten_aufrufe"] == [] and g.start == 0.0
+
+
+def test_bauen_bewerten_fehler_kein_schnitt_typ_auf_stderr(stuetzen, tmp_path, capsys):
+    stuetzen["bewertung"] = KeyError("geheimer Inhalt")
+    g = bauen.bauen(CLIP, tmp_path, "T", ["m"], "k")
+    assert g.start == 0.0 and stuetzen["aufrufe"][-1]["start"] == 0.0
+    err = capsys.readouterr().err
+    assert "Momentbewertung fehlgeschlagen: KeyError" in err and "geheimer Inhalt" not in err
+
+
+def test_bauen_render_fehler_breit_behaelt_start(stuetzen, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        bauen.erkennung, "finden", lambda p: ([Gruppe(Box(1600, 750, 140, 140), 1.0)], 1920, 1080)
+    )
+    stuetzen["render_fehler"] = True
+    stuetzen["bewertung"] = bew(kontext_start=7.5)
+    bauen.bauen(CLIP, tmp_path, "T", ["m"], "k")
+    assert [a["start"] for a in stuetzen["aufrufe"]] == [7.5, 7.5]
+
+
+def test_bauen_untertitel_zeiten_um_start_verschoben(stuetzen, monkeypatch, tmp_path):
+    monkeypatch.setattr(bauen, "einblenden", lambda: True)
+    gesehen = {}
+
+    def fake_ass(w, y_mitte, versatz=0.0):
+        gesehen["versatz"] = versatz
+        return "ASS"
+
+    monkeypatch.setattr(bauen, "ass_text", fake_ass)
+    stuetzen["bewertung"] = bew(kontext_start=7.5)
+    bauen.bauen(CLIP, tmp_path, "T", ["m"], "k")
+    assert gesehen["versatz"] == 7.5
