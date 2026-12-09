@@ -248,6 +248,18 @@
       "status": "gemeldet",
       "titel": "3mac gibt lava in falsche kiste",
       "views": 8199
+    },
+    "r-trymacs-2026-12-09": {
+      "art": "ranking",
+      "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/r-trymacs-2026-12-09.mp4",
+      "erstellt": "2026-12-09T21:23:30.545628+00:00",
+      "gemeldet_am": "2026-12-09T21:23:30.545628+00:00",
+      "heiss": false,
+      "login": "trymacs",
+      "moment": "r-trymacs-2026-12-09",
+      "status": "gemeldet",
+      "titel": "Top 5 Trymacs Momente",
+      "views": 151402
     }
   },
   "live_zuletzt": {},

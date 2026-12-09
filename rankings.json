@@ -1,53 +1,6 @@
 {
   "trymacs-2026-12-09": {
-    "ersatz": [
-      {
-        "dauer": 20.0,
-        "ende": 12.62,
-        "gesicht": null,
-        "id": "AltruisticVenomousVelociraptorSpicyBoy-ECiYgUQC2M1vchxM",
-        "kategorie": "rage",
-        "kurztitel": "Bambus Wut",
-        "spitzen": [
-          5.2
-        ],
-        "start": 0.72,
-        "thumbnail_url": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/adeb9b7c-7fa9-406f-902d-a0c9377fc3f3/landscape/thumb/thumb-0000000000-480x272.jpg",
-        "titel": "angepfiffen",
-        "views": 22960
-      },
-      {
-        "dauer": 49.8,
-        "ende": 34.08,
-        "gesicht": null,
-        "id": "ToughThankfulYakinikuKeyboardCat-jjbrMNG9ubgSbQ3L",
-        "kategorie": "fails",
-        "kurztitel": "Paul Im Loch",
-        "spitzen": [
-          26.8
-        ],
-        "start": 22.4,
-        "thumbnail_url": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/0adf4161-16b2-476d-8882-de373899075c/landscape/thumb/thumb-0000000000-480x272.jpg",
-        "titel": "paul unfall",
-        "views": 22030
-      },
-      {
-        "dauer": 30.0,
-        "ende": 15.48,
-        "gesicht": null,
-        "id": "FaithfulSteamyPistachioPunchTrees-IeF_q2iCW1mgHio5",
-        "kategorie": "fails",
-        "kurztitel": "Reet Knie",
-        "spitzen": [
-          6.6000000000000005,
-          14.8
-        ],
-        "start": 4.02,
-        "thumbnail_url": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/d6eb0019-4c74-4b02-89a7-c65d46a04531/landscape/thumb/thumb-0000000000-480x272.jpg",
-        "titel": "reeze unfall",
-        "views": 18543
-      }
-    ],
+    "ersatz": [],
     "erstellt": "2026-12-09T14:09:03.988594+00:00",
     "format": "momente",
     "jahr": null,
@@ -155,7 +108,7 @@
         "views": 65026
       }
     ],
-    "status": "vorgeschlagen",
+    "status": "fertig",
     "teil": 1,
     "titel": "Top 5 Trymacs Momente"
   }
