@@ -46,16 +46,8 @@ def erkennen(pfad: Path, start: float, ende: float, takt: float = 0.5) -> tuple[
     return boxen, breite, hoehe
 
 
-def stabile_box(
-    boxen: list[list[Box]],
-    breite: int,
-    hoehe: int,
-    min_anteil: float = 0.4,
-    min_groesse: float = 0.06,
-) -> Box | None:
-    """Gruppiert Gesichter ueber Bilder nach Mittelpunktnaehe und liefert den Median der besten Gruppe."""
-    if not boxen:
-        return None
+def gruppieren(boxen: list[list[Box]]) -> list[list[tuple[int, Box]]]:
+    """Gruppiert Gesichter ueber Bilder nach Mittelpunktnaehe. Je Eintrag (Bildindex, Box)."""
     gruppen: list[list[tuple[int, Box]]] = []
     for index, bild in enumerate(boxen):
         for box in bild:
@@ -69,6 +61,20 @@ def stabile_box(
                     break
             else:
                 gruppen.append([(index, box)])
+    return gruppen
+
+
+def stabile_box(
+    boxen: list[list[Box]],
+    breite: int,
+    hoehe: int,
+    min_anteil: float = 0.4,
+    min_groesse: float = 0.06,
+) -> Box | None:
+    """Liefert den Median der besten Gesichtsgruppe (siehe `gruppieren`)."""
+    if not boxen:
+        return None
+    gruppen = gruppieren(boxen)
     beste: list[tuple[int, Box]] | None = None
     beste_anzahl = 0
     for gruppe in gruppen:
