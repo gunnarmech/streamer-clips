@@ -1,6 +1,7 @@
 """Taeglicher Ranking-Vorschlag: Kandidaten sammeln, analysieren, Format waehlen, melden."""
 
 import os
+import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -126,12 +127,13 @@ def lauf(
     hinweis: Callable[[str, str], None],
 ) -> Zustand:
     heute = tag(now)
-    for s in cfg.streamers:
+
+    def fuer_streamer(s) -> None:
         if any(
             r.get("login") == s.login and r.get("erstellt") and tag(datetime.fromisoformat(r["erstellt"])) == heute
             for r in z.rankings.values()
         ):
-            continue
+            return
         user_id = twitch.user_id(s.login)
         belegt = verbraucht(z)
         bekannt: dict[str, dict | None] = {}
@@ -145,7 +147,12 @@ def lauf(
             for c in clips:
                 if c.id in bekannt:
                     continue
-                a = analysieren(c)
+                try:
+                    a = analysieren(c)
+                except Exception as fehler:
+                    # Ein kaputter Clip darf den Vorschlag nicht kippen; Logzeile ohne Inhalte.
+                    print(f"Analyse fehlgeschlagen: {c.id}: {type(fehler).__name__}", file=sys.stderr)
+                    a = None
                 if a is None:
                     bekannt[c.id] = None
                     continue
@@ -205,7 +212,7 @@ def lauf(
                 gewaehlt = (f, jahr, ergebnis)
                 break
         if gewaehlt is None:
-            continue
+            return
 
         format, jahr, (plaetze, ersatz) = gewaehlt
         teil = 1 + sum(
@@ -231,6 +238,19 @@ def lauf(
                 hinweis(
                     f"Ranking-Vorschlag fehlgeschlagen: {s.login}",
                     f"{ranking_id}: {type(fehler).__name__}: {str(fehler)[:200]}",
+                )
+            except Exception:
+                pass
+
+    for streamer in cfg.streamers:
+        try:
+            fuer_streamer(streamer)
+        except Exception as fehler:
+            # Twitch-API oder anderer Fehler je Streamer: ein Hinweis, die anderen laufen weiter.
+            try:
+                hinweis(
+                    f"Ranking-Vorschlag fehlgeschlagen: {streamer.login}",
+                    f"{type(fehler).__name__}: {str(fehler)[:200]}",
                 )
             except Exception:
                 pass

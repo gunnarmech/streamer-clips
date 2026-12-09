@@ -252,3 +252,41 @@ def test_meldung_text_und_titel():
     titel, text = vorschlag.meldung_vorschlag({"titel": "Top 5 Trymacs Fails"})
     assert titel == "Ranking-Vorschlag: Top 5 Trymacs Fails"
     assert text == "5 Clips, tippen zum Anpassen und Rendern"
+
+
+def test_analysefehler_je_clip_kippt_den_vorschlag_nicht(capsys):
+    rufe = Rufe()
+    original = rufe.analysieren
+
+    def wirft(c, ohne=()):
+        if c.id == "c0":
+            raise ValueError("geheimer Inhalt")
+        return original(c, ohne)
+
+    rufe.analysieren = wirft
+    z, rufe = lauf([clip(i, 100 + i) for i in range(7)], rufe=rufe)
+    e = next(iter(z.rankings.values()))
+    assert len(e["plaetze"]) == 5
+    assert "c0" not in [k["id"] for k in e["plaetze"] + e["ersatz"]]
+    assert len(rufe.gemeldet) == 1 and rufe.hinweise == []
+    log = capsys.readouterr().err
+    assert "c0" in log and "ValueError" in log and "geheimer Inhalt" not in log
+
+
+def test_twitchfehler_je_streamer_andere_laufen_weiter():
+    class Twitch2(FakeTwitch):
+        def user_id(self, login):
+            if login == "kaputt":
+                raise RuntimeError("API weg")
+            return "42"
+
+    rufe = Rufe()
+    cfg = Config(streamers=[Streamer("kaputt", "Kaputt", 1.0, 1), Streamer("trymacs", "Trymacs", 1.0, 1)])
+    z = vorschlag.lauf(
+        cfg, Twitch2([clip(i, 100 + i) for i in range(7)]), Zustand(), JETZT,
+        rufe.analysieren, rufe.einschaetzen,
+        lambda i, e: rufe.gemeldet.append((i, e)), lambda t, x: rufe.hinweise.append((t, x)),
+    )
+    assert [e["login"] for e in z.rankings.values()] == ["trymacs"]
+    assert len(rufe.gemeldet) == 1
+    assert len(rufe.hinweise) == 1 and "kaputt" in rufe.hinweise[0][0]
