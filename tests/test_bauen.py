@@ -31,3 +31,117 @@ def test_laden_fehler(monkeypatch, tmp_path):
     )
     with pytest.raises(bauen.DownloadFehler):
         bauen.laden(CLIP, tmp_path)
+
+
+from pathlib import Path
+
+from clips.auswahl import Treffer
+from clips.erkennung import Gruppe
+from clips.gesicht import Box
+from clips.suche import meldung_frisch
+from clips.archiv import meldung_archiv
+from clips.untertitel import Wort
+
+
+@pytest.fixture
+def stuetzen(monkeypatch, tmp_path):
+    """Ersetzt laden, transkribieren, finden, ueberschrift und rendern."""
+    z = {"aufrufe": [], "ueberschrift_text": None, "render_fehler": False}
+    monkeypatch.setattr(bauen, "laden", lambda c, o: tmp_path / "abc-roh.mp4")
+    monkeypatch.setattr(bauen, "transkribieren", lambda p: [Wort("Hallo", 0, 1), Wort("Welt", 1, 2)])
+    monkeypatch.setattr(bauen, "einblenden", lambda: False)
+    monkeypatch.setattr(bauen.erkennung, "finden", lambda p: ([], 0, 0))
+
+    def fake_ueberschrift(titel, text, name, modelle, schluessel):
+        z["ueberschrift_text"] = text
+        return f"{name} Feinschmecker"
+
+    monkeypatch.setattr(bauen, "ueberschrift_modell", fake_ueberschrift)
+
+    def fake_rendern(quelle, ziel, titel, ass_pfad, ffmpeg="ffmpeg", art="breit",
+                     ausschnitte=None, ueberschrift=None):
+        z["aufrufe"].append({"art": art, "ausschnitte": ausschnitte, "ass_pfad": ass_pfad,
+                             "ueberschrift": ueberschrift})
+        if z["render_fehler"] and art != "breit":
+            raise RuntimeError("ffmpeg")
+
+    monkeypatch.setattr(bauen, "rendern", fake_rendern)
+    return z
+
+
+def test_bauen_facecam(stuetzen, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        bauen.erkennung, "finden", lambda p: ([Gruppe(Box(1600, 750, 140, 140), 1.0)], 1920, 1080)
+    )
+    g = bauen.bauen(CLIP, tmp_path, "Trymacs", ["m"], "k")
+    assert g.layout == "facecam" and g.ueberschrift == "Trymacs Feinschmecker"
+    letzter = stuetzen["aufrufe"][-1]
+    assert letzter["art"] == "facecam" and len(letzter["ausschnitte"]) == 2
+    assert letzter["ass_pfad"] is None
+    assert stuetzen["ueberschrift_text"] == "Hallo Welt"
+
+
+def test_bauen_whisper_fehler(stuetzen, monkeypatch, tmp_path):
+    def kaputt(p):
+        raise RuntimeError("whisper")
+
+    monkeypatch.setattr(bauen, "transkribieren", kaputt)
+    assert bauen.bauen(CLIP, tmp_path).pfad.name == "abc.mp4"
+    assert stuetzen["ueberschrift_text"] == ""
+
+
+def test_bauen_erkennung_leer_breit(stuetzen, tmp_path):
+    g = bauen.bauen(CLIP, tmp_path)
+    assert g.layout == "breit"
+    assert g.ueberschrift == "trymacs Feinschmecker"
+
+
+def test_bauen_ueberschrift_fehler_nimmt_rueckfall(stuetzen, monkeypatch, tmp_path):
+    def kaputt(*a):
+        raise RuntimeError("llm")
+
+    monkeypatch.setattr(bauen, "ueberschrift_modell", kaputt)
+    monkeypatch.setattr(bauen, "ueberschrift_rueckfall", lambda t: "Rueckfall")
+    assert bauen.bauen(CLIP, tmp_path).ueberschrift == "Rueckfall"
+
+
+def test_bauen_render_fehler_faellt_auf_breit(stuetzen, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        bauen.erkennung, "finden", lambda p: ([Gruppe(Box(1600, 750, 140, 140), 1.0)], 1920, 1080)
+    )
+    stuetzen["render_fehler"] = True
+    g = bauen.bauen(CLIP, tmp_path)
+    assert [a["art"] for a in stuetzen["aufrufe"]] == ["facecam", "breit"]
+    assert stuetzen["aufrufe"][-1]["ausschnitte"] is None
+    assert g.layout == "breit"
+
+
+def test_bauen_untertitel_wenn_einblenden(stuetzen, monkeypatch, tmp_path):
+    monkeypatch.setattr(bauen, "einblenden", lambda: True)
+    monkeypatch.setattr(bauen, "ass_text", lambda w, y_mitte: "ASS")
+    bauen.bauen(CLIP, tmp_path)
+    assert stuetzen["aufrufe"][-1]["ass_pfad"] == tmp_path / "abc.ass"
+
+
+def test_meldung_frisch_mit_ueberschrift():
+    jetzt = datetime(2026, 11, 30, 1, tzinfo=timezone.utc)
+    treffer = Treffer(CLIP, 1, False)
+    titel, text = meldung_frisch(treffer, "Trymacs", jetzt, "Kroko Grund")
+    assert text.endswith("\nÜberschrift: Kroko Grund")
+    assert titel == "Trymacs: T"
+    assert "Überschrift" not in meldung_frisch(treffer, "Trymacs", jetzt)[1]
+
+
+def test_meldung_archiv_ohne_ueberschrift_wie_bisher():
+    assert meldung_archiv(CLIP, "Trymacs") == meldung_archiv(CLIP, "Trymacs", ueberschrift=None)
+    assert meldung_archiv(CLIP, "Trymacs", ueberschrift="X")[1].endswith("\nÜberschrift: X")
+
+
+def test_workflows_haben_openrouter_schluessel():
+    import yaml
+
+    wf = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+    for datei, job in (("suche.yml", "suche"), ("archiv.yml", "archiv")):
+        w = yaml.safe_load((wf / datei).read_text(encoding="utf-8"))
+        envs = [s.get("env", {}) for s in w["jobs"][job]["steps"]]
+        assert any(e.get("OPENROUTER_API_KEY") == "${{ secrets.OPENROUTER_API_KEY }}" for e in envs)

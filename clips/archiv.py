@@ -1,5 +1,6 @@
 """Archiv: vergessene Clips aus aelteren Zeitraeumen und Klassiker aller Zeiten melden."""
 
+import os
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -8,6 +9,7 @@ from typing import Callable
 from clips import bauen as bauen_modul
 from clips import ntfy, speicher, zustand
 from clips.auswahl import archiv_auswahl
+from clips.bauen import Gebaut
 from clips.config import Config, load_config
 from clips.modell import Clip
 from clips.signatur import freigabe_url
@@ -22,10 +24,15 @@ MAX_FENSTER = 6
 UNTERGRENZE = datetime(2016, 1, 1, tzinfo=timezone.utc)
 
 
-def meldung_archiv(clip: Clip, name: str, art: str = "archiv") -> tuple[str, str]:
+def meldung_archiv(
+    clip: Clip, name: str, art: str = "archiv", ueberschrift: str | None = None,
+) -> tuple[str, str]:
     datum = clip.created_at.astimezone(BERLIN).strftime("%d.%m.%Y")
     vorsatz = "Klassiker" if art == "klassiker" else "Vergessen"
-    return f"{vorsatz}: {name}: {clip.title}", f"{clip.view_count} Views, vom {datum}"
+    text = f"{clip.view_count} Views, vom {datum}"
+    if ueberschrift:
+        text += f"\nÜberschrift: {ueberschrift}"
+    return f"{vorsatz}: {name}: {clip.title}", text
 
 
 def _in_rankings(z: Zustand) -> set[str]:
@@ -113,19 +120,31 @@ def main() -> None:
     ordner = Path(env["ZUSTAND_DIR"])
     z = zustand.laden(ordner)
 
+    schluessel = os.environ.get("OPENROUTER_API_KEY") or None
+    gebaut: dict[str, Gebaut] = {}
+
+    def bauen(c: Clip, tmp: str) -> Path:
+        g = bauen_modul.bauen(
+            c, Path(tmp), namen[c.broadcaster_login], cfg.llm_modelle, schluessel
+        )
+        gebaut[c.id] = g
+        return g.pfad
+
     def melden(c: Clip, url: str) -> None:
+        g = gebaut[c.id]
         art = z.clips.get(c.id, {}).get("art", "archiv")
-        titel, text = meldung_archiv(c, namen[c.broadcaster_login], art)
+        titel, text = meldung_archiv(c, namen[c.broadcaster_login], art, g.ueberschrift)
         ntfy.senden(
             env["NTFY_KANAL"], titel, text, anhang=url, klick=url,
             knopf=("Freigeben", freigabe_url(env["WORKER_URL"], c.id, env["FREIGABE_SECRET"])),
         )
+        z.clips[c.id].update(layout=g.layout, ueberschrift=g.ueberschrift)
 
     with tempfile.TemporaryDirectory(prefix="clips-") as tmp:
         try:
             lauf(
                 cfg, twitch, z, now,
-                lambda c: bauen_modul.bauen(c, Path(tmp)),
+                lambda c: bauen(c, tmp),
                 lambda p: speicher.hochladen(p, env["GITHUB_REPOSITORY"]),
                 melden, hinweis_senden(env),
                 lambda zz: zustand.speichern(zz, ordner),

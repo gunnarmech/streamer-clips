@@ -10,6 +10,7 @@ from typing import Callable
 from clips import bauen as bauen_modul
 from clips import ntfy, speicher, zustand
 from clips.auswahl import Treffer, frische_auswahl, moment_schluessel
+from clips.bauen import Gebaut
 from clips.config import Config, load_config
 from clips.modell import Clip
 from clips.signatur import freigabe_url
@@ -77,12 +78,16 @@ def melden_und_buchen(
     return True
 
 
-def meldung_frisch(treffer: Treffer, name: str, now: datetime) -> tuple[str, str]:
+def meldung_frisch(
+    treffer: Treffer, name: str, now: datetime, ueberschrift: str | None = None,
+) -> tuple[str, str]:
     c = treffer.clip
     minuten = round((now - c.created_at).total_seconds() / 60)
     text = f"{c.view_count} Views in {minuten} Min"
     if treffer.heiss:
         text += " | HEISS, schnell sein"
+    if ueberschrift:
+        text += f"\nÜberschrift: {ueberschrift}"
     return f"{name}: {c.title}", text
 
 
@@ -148,20 +153,33 @@ def main() -> None:
     twitch = Twitch(env["TWITCH_CLIENT_ID"], env["TWITCH_CLIENT_SECRET"])
     now = datetime.now(timezone.utc)
 
+    schluessel = os.environ.get("OPENROUTER_API_KEY") or None
+    gebaut: dict[str, Gebaut] = {}
+
+    def bauen(c: Clip, tmp: str) -> Path:
+        g = bauen_modul.bauen(
+            c, Path(tmp), namen[c.broadcaster_login], cfg.llm_modelle, schluessel
+        )
+        gebaut[c.id] = g
+        return g.pfad
+
+    ordner = Path(env["ZUSTAND_DIR"])
+    z = zustand.laden(ordner)
+
     def melden(t: Treffer, url: str) -> None:
-        titel, text = meldung_frisch(t, namen[t.clip.broadcaster_login], now)
+        g = gebaut[t.clip.id]
+        titel, text = meldung_frisch(t, namen[t.clip.broadcaster_login], now, g.ueberschrift)
         ntfy.senden(
             env["NTFY_KANAL"], titel, text, anhang=url, klick=url,
             knopf=("Freigeben", freigabe_url(env["WORKER_URL"], t.clip.id, env["FREIGABE_SECRET"])),
         )
+        z.clips[t.clip.id].update(layout=g.layout, ueberschrift=g.ueberschrift)
 
-    ordner = Path(env["ZUSTAND_DIR"])
-    z = zustand.laden(ordner)
     with tempfile.TemporaryDirectory(prefix="clips-") as tmp:
         try:
             lauf(
                 cfg, twitch, z, now,
-                lambda c: bauen_modul.bauen(c, Path(tmp)),
+                lambda c: bauen(c, tmp),
                 lambda p: speicher.hochladen(p, env["GITHUB_REPOSITORY"]),
                 melden, hinweis_senden(env),
                 lambda zz: zustand.speichern(zz, ordner),

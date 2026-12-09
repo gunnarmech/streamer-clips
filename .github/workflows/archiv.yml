@@ -40,6 +40,7 @@ jobs:
           WORKER_URL: ${{ vars.WORKER_URL }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ZUSTAND_DIR: zustand
         timeout-minutes: 24
         run: python -m clips.archiv

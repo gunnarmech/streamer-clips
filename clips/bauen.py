@@ -2,10 +2,13 @@
 
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
+from clips import erkennung, layout as layout_modul
 from clips.modell import Clip
 from clips.schnitt import rendern
+from clips.sprachmodell import ueberschrift as ueberschrift_modell, ueberschrift_rueckfall
 from clips.untertitel import ass_text, einblenden, transkribieren
 
 UNTERTITEL_Y = 1390
@@ -38,16 +41,46 @@ def laden(clip: Clip, ordner: Path) -> Path:
     return treffer[0]
 
 
-def bauen(clip: Clip, ordner: Path) -> Path:
+@dataclass(frozen=True)
+class Gebaut:
+    pfad: Path
+    layout: str
+    ueberschrift: str | None
+
+
+def bauen(
+    clip: Clip, ordner: Path, name: str | None = None,
+    modelle: list[str] | None = None, schluessel: str | None = None,
+) -> Gebaut:
     ordner = Path(ordner)
+    name = name or clip.broadcaster_login
     quelle = laden(clip, ordner)
+    try:
+        woerter = transkribieren(quelle)
+    except Exception:
+        woerter = []
+    gruppen, breite, hoehe = erkennung.finden(quelle)
+    einordnung = layout_modul.einordnen(gruppen, breite, hoehe)
+    boxen = layout_modul.ausschnitte(einordnung, breite, hoehe)
+    text = " ".join(w.text.strip() for w in woerter).strip()
+    try:
+        titelzeile = ueberschrift_modell(clip.title, text, name, modelle or [], schluessel)
+    except Exception:
+        titelzeile = ueberschrift_rueckfall(clip.title)
     ass = None
     # Unter dem Clipband (656 bis 1264) im unscharfen Rand, damit nichts verdeckt wird.
-    text = ass_text(transkribieren(quelle), y_mitte=UNTERTITEL_Y) if einblenden() else None
-    if text is not None:
+    ass_inhalt = ass_text(woerter, y_mitte=UNTERTITEL_Y) if einblenden() else None
+    if ass_inhalt is not None:
         ass = ordner / f"{clip.id}.ass"
-        ass.write_text(text, encoding="utf-8")
+        ass.write_text(ass_inhalt, encoding="utf-8")
     ziel = ordner / f"{clip.id}.mp4"
-    # Kein Titel im Bild: Twitch-Titel sind oft nichtssagend ("o7"); den Titel setzt Gunnar in der TikTok-App.
-    rendern(quelle, ziel, None, ass)
-    return ziel
+    art = einordnung.art
+    # Kein Twitch-Titel im Bild: Twitch-Titel sind oft nichtssagend ("o7").
+    try:
+        rendern(quelle, ziel, None, ass, art=art, ausschnitte=boxen, ueberschrift=titelzeile)
+    except Exception:
+        if art == "breit":
+            raise
+        art = "breit"
+        rendern(quelle, ziel, None, ass, art="breit", ausschnitte=None, ueberschrift=titelzeile)
+    return Gebaut(ziel, art, titelzeile)
