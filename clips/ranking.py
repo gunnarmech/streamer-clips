@@ -15,7 +15,7 @@ from clips import ntfy, ranking_render, speicher, zustand
 from clips.gesicht import Box
 from clips.kern import kern_fenster, laengen_verteilen, lautheit, spitzen
 from clips.modell import Clip
-from clips.ranking_render import Teil, kurztitel_saeubern
+from clips.ranking_render import Teil, dateidauer, kurztitel_saeubern
 from clips.signatur import freigabe_url
 from clips.suche import hinweis_senden, umgebung_oder_ende
 from clips.untertitel import transkribieren
@@ -78,7 +78,8 @@ def _gesamt_einpassen(
 ) -> list[tuple[float, float]]:
     """Kern_fenster rastet an Wortgrenzen ein und kann die Summe unter 61 s oder ueber 90 s ziehen.
     Dann werden die Fenster gleichmaessig verlaengert (erst hinten, dann vorn) oder hinten gekuerzt."""
-    ziel_min, ziel_max = MIN_GESAMT + 0.2, MAX_GESAMT - 0.2
+    # Unten mehr Puffer: Bildraster und Rundung beim Schneiden kosten Bruchteile einer Sekunde.
+    ziel_min, ziel_max = MIN_GESAMT + 0.5, MAX_GESAMT - 0.2
     f = [list(w) for w in fenster]
     gesamt = sum(e - s for s, e in f)
     if gesamt < ziel_min:
@@ -122,6 +123,7 @@ def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path) -> list[Teil]:
     if laengen is None:
         raise ValueError("Laengen der Auswahl lassen sich nicht auf 61 bis 90 s verteilen")
     geladen = []
+    dauern: list[float] = []
     for k, laenge in zip(gewaehlt, laengen):
         clip = Clip(
             id=k["id"], url=f"https://clips.twitch.tv/{k['id']}",
@@ -133,8 +135,11 @@ def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path) -> list[Teil]:
         pfad = bauen_modul.laden(clip, ordner)
         woerter = transkribieren(pfad)
         laut = lautheit(pfad)
-        geladen.append((pfad, woerter, laut, kern_fenster(laut, woerter, k["dauer"], laenge)))
-    fenster = _gesamt_einpassen([g[3] for g in geladen], [k["dauer"] for k in gewaehlt])
+        # Die Datei kann kuerzer sein als die Twitch-Dauer: Fenster nie ueber das echte Ende hinaus.
+        echt = min(k["dauer"], dateidauer(pfad))
+        dauern.append(echt)
+        geladen.append((pfad, woerter, laut, kern_fenster(laut, woerter, echt, laenge)))
+    fenster = _gesamt_einpassen([g[3] for g in geladen], dauern)
     teile: list[Teil] = []
     for platz, a, k, (pfad, woerter, laut, _), (start, ende) in zip(
         range(PLAETZE, 0, -1), auswahl, gewaehlt, geladen, fenster

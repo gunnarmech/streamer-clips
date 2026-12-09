@@ -39,6 +39,14 @@ class Teil:
     woerter: list[Wort]
 
 
+def dateidauer(pfad: Path) -> float:
+    """Echte Dauer einer Videodatei in Sekunden (PyAV)."""
+    import av
+
+    with av.open(str(pfad)) as container:
+        return float(container.duration) / av.time_base
+
+
 def kurztitel_saeubern(text: str, max_zeichen: int = 32) -> str:
     ohne_steuer = "".join(
         " " if c.isspace() else c for c in text if c.isspace() or unicodedata.category(c) != "Cc"
@@ -150,6 +158,7 @@ def _zusammenfuegen(dateien: list[Path], liste: Path, ziel: Path, ffmpeg: str) -
 
 def rendern_ranking(teile: list[Teil], titel: str, ziel: Path, ffmpeg: str = "ffmpeg") -> float:
     """Rendert die Teile in Reihenfolge 5 bis 1 und fuegt sie ohne Neukodierung zusammen.
+    Gibt die gemessene Dauer des fertigen Videos zurueck.
     Ist das Ergebnis ueber MAX_BYTES, wird einmal mit CRF_KLEIN neu gerendert."""
     fonts_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
     geordnet = sorted(teile, key=lambda t: -t.platz)
@@ -162,4 +171,5 @@ def rendern_ranking(teile: list[Teil], titel: str, ziel: Path, ffmpeg: str = "ff
                 break
     if Path(ziel).stat().st_size > MAX_BYTES:
         raise RuntimeError("Ranking ist auch bei hoeherer Kompression ueber 64 MB")
-    return sum(t.ende - t.start for t in geordnet)
+    # Gemessen am fertigen Video: -to hinter dem Dateiende und Rundung weichen von den Sollzeiten ab.
+    return dateidauer(Path(ziel))

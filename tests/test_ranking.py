@@ -8,7 +8,7 @@ import pytest
 from clips import bauen as bauen_modul
 from clips import ranking, upload
 from clips.ranking import auswahl_lesen, lauf, teile_bauen
-from clips.ranking_render import Teil, rendern_ranking
+from clips.ranking_render import Teil, dateidauer, rendern_ranking
 from clips.untertitel import Wort
 from clips.zustand import Zustand
 from tests.test_schnitt import ffmpeg_pfad
@@ -263,6 +263,7 @@ def test_teile_bauen_und_rendern_echt(tmp_path, monkeypatch):
     ziel = tmp_path / "r.mp4"
     dauer = rendern_ranking(teile, "Top 5 Test Momente", ziel, ffmpeg)
     assert ziel.exists() and 61.0 <= dauer <= 90.0
+    assert dauer == pytest.approx(dateidauer(ziel))
 
 
 def test_gesamt_einpassen_kuerzt_und_verlaengert():
@@ -312,3 +313,50 @@ def test_andere_rankings_ohne_ueberschneidung_oder_nicht_gerendert_stoeren_nicht
     z.rankings["r9"] = {**ranking_dict("vorgeschlagen")}  # nur vorgeschlagen: zaehlt nicht
     z = s.lauf(z, tmp_path)
     assert z.rankings["r1"]["status"] == "fertig" and s.hinweise == []
+
+
+def _testvideo(ffmpeg, ziel, sekunden):
+    subprocess.run(
+        [ffmpeg, "-y", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=30", "-f", "lavfi",
+         "-i", "sine", "-t", str(sekunden), "-pix_fmt", "yuv420p", str(ziel)],
+        check=True, capture_output=True,
+    )
+    return ziel
+
+
+def test_rendern_liefert_gemessene_dauer_nicht_die_sollzeiten(tmp_path):
+    from clips.zuschnitt import crop_filter, grundausschnitt
+
+    ffmpeg = ffmpeg_pfad()
+    if ffmpeg is None:
+        pytest.skip("kein ffmpeg")
+    quelle = _testvideo(ffmpeg, tmp_path / "q.mp4", 13)
+    crop = crop_filter(grundausschnitt(640, 360, None), None, [], 640, 360)
+    # Sollzeit 0 bis 20 s je Teil, die Quelle hat nur 13 s: Summe der Sollzeiten waere 100 s.
+    teile = [Teil(platz=p, quelle=quelle, start=0.0, ende=20.0, kurztitel=f"T{p}", crop=crop, woerter=[])
+             for p in range(5, 0, -1)]
+    ziel = tmp_path / "r.mp4"
+    dauer = rendern_ranking(teile, "Top 5 Test Momente", ziel, ffmpeg)
+    assert dauer == pytest.approx(dateidauer(ziel))
+    assert 60.0 <= dauer <= 70.0
+
+
+def test_teile_bauen_fenster_enden_an_echter_dateidauer(tmp_path, monkeypatch):
+    ffmpeg = ffmpeg_pfad()
+    if ffmpeg is None:
+        pytest.skip("kein ffmpeg")
+    monkeypatch.setattr(
+        bauen_modul, "laden", lambda clip, ordner: _testvideo(ffmpeg, Path(ordner) / f"{clip.id}.mp4", 13)
+    )
+    monkeypatch.setattr(ranking, "transkribieren", lambda pfad: [Wort("Hallo", 0.5, 1.0)])
+    # Datei misst 12,5 s, Twitch behauptet 14 s: kein Fenster darf ueber 12,5 s hinausgehen.
+    monkeypatch.setattr(ranking, "dateidauer", lambda pfad: 12.5)
+    a = [{"clip": f"c{i}", "kurztitel": f"Neu {i}"} for i in (5, 4, 3, 2, 1)]
+    teile = teile_bauen(a, ranking_dict(), tmp_path / "arbeit")
+    assert all(t.ende <= 12.5 + 1e-6 for t in teile)
+    assert sum(t.ende - t.start for t in teile) >= 61.5 - 1e-6
+
+
+def test_gesamt_einpassen_zielt_auf_mindestens_61_5():
+    f = ranking._gesamt_einpassen([(0.0, 12.0)] * 5, [14.0] * 5)
+    assert sum(e - s for s, e in f) >= 61.5 - 1e-6
