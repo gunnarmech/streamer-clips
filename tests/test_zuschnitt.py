@@ -54,7 +54,7 @@ def test_crop_fest_ohne_gesicht():
     g = grundausschnitt(B, H, None)
     f = crop_filter(g, None, [5.0], B, H)
     assert "between(" not in f
-    assert f == f"crop={g.w}:{g.h}:{g.x}:{g.y},scale=1080:940"
+    assert f == f"crop={g.w}:{g.h}:{g.x}:{g.y},scale=1080:940,setsar=1"
 
 
 def test_crop_fest_ohne_spitzen():
@@ -62,7 +62,7 @@ def test_crop_fest_ohne_spitzen():
     g = grundausschnitt(B, H, gesicht)
     f = crop_filter(g, gesicht, [], B, H)
     assert "between(" not in f
-    assert f.endswith("scale=1080:940")
+    assert f.endswith("scale=1080:940,setsar=1")
 
 
 def test_crop_zoom_mit_gesicht():
@@ -70,10 +70,22 @@ def test_crop_zoom_mit_gesicht():
     g = grundausschnitt(B, H, gesicht)
     f = crop_filter(g, gesicht, [5.0], B, H)
     assert "between(t," in f
-    assert f.endswith("scale=1080:940")
+    assert f.endswith("scale=1080:940,setsar=1")
     assert f.startswith(f"crop={g.w}:{g.h}:{g.x}:{g.y},scale=w=")
     assert "eval=frame" in f
     assert "crop=1080:940:x=" in f
+
+
+def test_position_nutzt_zoomausdruck_statt_iw_ih():
+    gesicht = Box(1700, 800, 150, 150)
+    g = grundausschnitt(B, H, gesicht)
+    f = crop_filter(g, gesicht, [5.0], B, H)
+    skaliert, ausschnitt = f.split(",scale=w=")[1].split(":eval=frame,")
+    pos = ausschnitt.split(",scale=1080:940")[0]
+    assert "iw" not in pos and "ih" not in pos
+    sw = re.search(r"w='([^']*)'", "w=" + skaliert).group(1)
+    sh = re.search(r"h='([^']*)'", skaliert).group(1)
+    assert sw in pos and sh in pos
 
 
 def test_kein_unescaptes_komma_in_ausdruecken():
@@ -83,9 +95,9 @@ def test_kein_unescaptes_komma_in_ausdruecken():
     ohne_quotes = re.sub(r"'[^']*'", "''", f)
     assert "'" not in ohne_quotes.replace("''", "")
     teile = ohne_quotes.split(",")
-    assert len(teile) == 4
+    assert len(teile) == 5
     for teil in teile:
-        assert re.match(r"^(crop|scale)=", teil)
+        assert re.match(r"^(crop|scale|setsar)=", teil)
 
 
 def test_zoom_gesicht_bleibt_drin():

@@ -119,16 +119,17 @@ def crop_filter(grund: Box, gesicht: Box | None, spitzen: list[float], breite: i
     """ffmpeg-Filterkette: fester Grundausschnitt, bei Spitzen Zoom zum Gesicht, Ausgabe 1080x940."""
     fest = f"crop={grund.w}:{grund.h}:{grund.x}:{grund.y}"
     if gesicht is None or not spitzen:
-        return f"{fest},scale={_BW}:{_BH}"
+        return f"{fest},scale={_BW}:{_BH},setsar=1"
     z = _zoom_ausdruck(sorted(spitzen), _zmax(grund, gesicht))
     gcx, gcy = gesicht.mitte
     rel_x = _zahl((gcx - grund.x) / grund.w)
     rel_y = _zahl((gcy - grund.y) / grund.h)
-    skaliert = (
-        f"scale=w='2*trunc({_BW}*({z})/2)':h='2*trunc({_BH}*({z})/2)':eval=frame"
-    )
+    sw = f"2*trunc({_BW}*({z})/2)"
+    sh = f"2*trunc({_BH}*({z})/2)"
+    skaliert = f"scale=w='{sw}':h='{sh}':eval=frame"
+    # iw/ih werden im crop nicht je Bild nachgefuehrt, darum die skalierte Groesse aus dem Zoomausdruck
     ausschnitt = (
-        f"crop={_BW}:{_BH}:x='clip({rel_x}*iw-{_BW // 2},0,iw-{_BW})'"
-        f":y='clip({rel_y}*ih-{_BH // 2},0,ih-{_BH})'"
+        f"crop={_BW}:{_BH}:x='clip({rel_x}*({sw})-{_BW // 2},0,({sw})-{_BW})'"
+        f":y='clip({rel_y}*({sh})-{_BH // 2},0,({sh})-{_BH})'"
     )
-    return f"{fest},{skaliert},{ausschnitt},scale={_BW}:{_BH}"
+    return f"{fest},{skaliert},{ausschnitt},scale={_BW}:{_BH},setsar=1"
