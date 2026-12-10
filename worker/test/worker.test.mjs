@@ -130,6 +130,19 @@ test("ungueltige-clip-id", async () => {
   assert.equal(aufrufe.length, 0);
 });
 
+test("heute-liste: verworfener Clip bekommt keinen Freigabe-Knopf", async () => {
+  stubFetch({
+    clips: {
+      v: { status: "verworfen", titel: "Verworfen", views: 5, heiss: false, gemeldet_am: "2026-11-30T10:00:00+01:00", login: "x" },
+    },
+  });
+  const sig = await signieren("heute", "2026-11-30", "geheim");
+  const html = await (await worker.fetch(anfrage(`/heute?d=2026-11-30&sig=${sig}`), ENV)).text();
+  assert.equal((html.match(/<article/g) || []).length, 1);
+  assert.equal((html.match(/<form/g) || []).length, 0);
+  assert.match(html, /<p>verworfen<\/p>/);
+});
+
 test("heute-liste", async () => {
   const zustand = {
     clips: {

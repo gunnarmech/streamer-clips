@@ -115,6 +115,8 @@ async function karte(id, e, basis, geheimnis, jetzt) {
     aktion = "<p>im Postfach</p>";
   } else if (e.status === "fehler") {
     aktion = "<p>fehlgeschlagen</p>";
+  } else if (e.status === "verworfen") {
+    aktion = "<p>verworfen</p>";
   } else {
     const sig = await signieren("freigabe", id, geheimnis);
     const ziel = `${basis}/freigabe?clip=${encodeURIComponent(id)}&sig=${sig}`;
