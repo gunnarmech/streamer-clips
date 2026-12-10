@@ -1,9 +1,12 @@
 """Baut Einzelclips mit bauen.bauen und schreibt MP4, Standbild und Laufzeiten.
 
-Aufruf: python tools/beispiele.py <ausgabeordner> <clip_id>...
-Fuer die Sprachmodell-Ueberschrift OPENROUTER_API_KEY in der Umgebung setzen.
+Aufruf: python tools/beispiele.py <ausgabeordner> <clip_id>[=<Titel>]...
+Der Twitch-Titel ist optional (Beispiel: AbcClip=Trymacs fliegt); ohne ihn bleibt er leer, mit
+"=" muss danach ein Text stehen. Die Dauer kommt aus der heruntergeladenen Datei, sonst waere
+jede Momentbewertung ungueltig. Fuer die Sprachmodell-Ueberschrift OPENROUTER_API_KEY setzen.
 """
 
+import dataclasses
 import os
 import re
 import shutil
@@ -19,6 +22,7 @@ sys.path.insert(0, str(WURZEL))
 from clips import bauen, erkennung  # noqa: E402
 from clips.config import load_config  # noqa: E402
 from clips.modell import Clip  # noqa: E402
+from clips.ranking_render import dateidauer  # noqa: E402
 
 
 def _ffmpeg_auf_pfad(ordner: Path) -> str:
@@ -59,6 +63,27 @@ def _dauer(ffmpeg_ausgabe: str) -> float:
     return int(stunden) * 3600 + int(minuten) * 60 + float(sekunden)
 
 
+def _angabe(arg: str) -> tuple[str, str]:
+    """"id" oder "id=Titel" in (id, titel); ein angegebener Titel darf nicht leer sein."""
+    clip_id, trenner, titel = arg.partition("=")
+    titel = titel.strip()
+    if not clip_id.strip() or (trenner and not titel):
+        raise ValueError(f"Ungueltige Angabe {arg!r}: erwartet id oder id=Titel")
+    return clip_id.strip(), titel
+
+
+def _clip_aus_datei(clip_id: str, titel: str, ordner: Path) -> Clip:
+    """Laedt den Clip vorab und setzt die echte Dauer; bauen.bauen laedt ihn danach erneut."""
+    clip = Clip(
+        id=clip_id, url=f"https://clips.twitch.tv/{clip_id}",
+        broadcaster_login="trymacs", title=titel, view_count=0,
+        created_at=datetime.now(timezone.utc), duration=0.0,
+        video_id=None, vod_offset=None, thumbnail_url="",
+    )
+    datei = bauen.laden(clip, ordner)
+    return dataclasses.replace(clip, duration=dateidauer(datei))
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print(__doc__)
@@ -75,14 +100,14 @@ def main(argv: list[str]) -> int:
     _zeitnehmen(bauen, "rendern", zeiten, "render")
     _zeitnehmen(bauen, "laden", zeiten, "laden")
 
-    for clip_id in argv[2:]:
+    try:
+        angaben = [_angabe(arg) for arg in argv[2:]]
+    except ValueError as fehler:
+        print(fehler)
+        return 2
+    for clip_id, titel in angaben:
         zeiten.clear()
-        clip = Clip(
-            id=clip_id, url=f"https://clips.twitch.tv/{clip_id}",
-            broadcaster_login="trymacs", title="", view_count=0,
-            created_at=datetime.now(timezone.utc), duration=0.0,
-            video_id=None, vod_offset=None, thumbnail_url="",
-        )
+        clip = _clip_aus_datei(clip_id, titel, ordner)
         gebaut = bauen.bauen(clip, ordner, modelle=modelle, schluessel=schluessel)
         info = subprocess.run(
             [ffmpeg, "-i", str(gebaut.pfad)], capture_output=True, text=True,
