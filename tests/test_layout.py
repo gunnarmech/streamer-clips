@@ -116,9 +116,15 @@ def test_spielfigur_gesicht_ist_kein_zweites_gesicht():
     assert einordnen(gruppen, 1920, 1080).art == "facecam"
 
 
-def test_grosses_gesicht_zu_gross_fuer_facecam_bleibt_eine():
-    # Booster-Clip: Gesicht 0.267 gross, soll nicht als Facecam gelten
-    assert einordnen([g(1500, 450, 290, 288)], 1920, 1080).art == "eine"
+def test_grosses_gesicht_zu_gross_fuer_facecam_in_der_mitte_bleibt_eine():
+    # Gesicht 0.267 gross, soll nicht als Facecam gelten; in der Bildmitte bleibt es "eine"
+    assert einordnen([g(830, 450, 290, 288)], 1920, 1080).art == "eine"
+
+
+def test_grosses_gesicht_ausserhalb_der_mitte_gibt_breit():
+    # Kamera-Stream ohne Spiel: Gesicht rechts (cx 0.85), die Haende mit den Karten links
+    assert einordnen([g(1518, 420, 223, 288)], 1920, 1080).art == "breit"
+    assert einordnen([g(100, 420, 223, 288)], 1920, 1080).art == "breit"
 
 
 def test_zeitweise_sichtbares_gesicht_gibt_breit():
@@ -149,7 +155,20 @@ def test_aufstehen_facecam_fenster_schiebt_nach_oben():
     spanne = (300, 700)
     l = Layout("facecam", (Box(1500, 500, 150, 150),), (spanne,))
     o, _ = ausschnitte(l, 1920, 1080)
-    assert o.y <= 300 and o.y + o.h >= 700
+    assert o.y <= 500 and o.y + o.h >= 650
+
+
+def test_facecam_oben_zeigt_gesicht_mit_kleinem_fenster():
+    gesicht = Box(1518, 642, 155, 195)
+    o, _ = ausschnitte(Layout("facecam", (gesicht,)), 1920, 1080)
+    assert o.h == 312 and o.y <= gesicht.y and o.y + o.h >= gesicht.y + gesicht.h
+
+
+def test_facecam_spanne_verschiebt_nur_soweit_gesicht_drin_bleibt():
+    # Probelauf: Gesicht y 642 bis 837, Spanne (261, 860) passt nicht ins Fenster
+    gesicht = Box(1518, 642, 155, 195)
+    o, _ = ausschnitte(Layout("facecam", (gesicht,), ((261, 860),)), 1920, 1080)
+    assert o.y <= 642 and o.y + o.h >= 837
 
 
 def test_spanne_zu_gross_mittig_auf_spanne():

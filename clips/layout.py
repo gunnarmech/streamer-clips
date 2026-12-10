@@ -13,6 +13,8 @@ VOLL = (1080, 1920)
 # Rankings: zwei Haelften je 1080x720, ein Vollbild 1080x1440.
 RANKING_HALB = (1080, 720)
 RANKING_VOLL = (1080, 1440)
+# Oberes Facecam-Fenster: Vielfaches der Gesichtshoehe (Gesicht gross, kaum Spielbild).
+FACECAM_FENSTER_FAKTOR = 1.6
 
 
 @dataclass(frozen=True)
@@ -35,6 +37,8 @@ def _einzeln(gruppe: Gruppe, breite: int, hoehe: int) -> Layout:
         cx < 0.30 * breite or cx > 0.70 * breite or cy < 0.30 * hoehe or cy > 0.70 * hoehe
     ):
         return Layout("facecam", (box,), spannen)
+    if cx < 0.30 * breite or cx > 0.70 * breite:
+        return Layout("breit", ())
     if box.h >= 0.12 * hoehe:
         return Layout("eine", (box,), spannen)
     return Layout("breit", ())
@@ -84,9 +88,12 @@ def _fenster(
     return Box(x, y, w, h)
 
 
-def _mit_spanne(fenster: Box, spanne: tuple[int, int] | None, hoehe: int) -> Box:
+def _mit_spanne(
+    fenster: Box, spanne: tuple[int, int] | None, hoehe: int, pflicht: Box | None = None
+) -> Box:
     """Schiebt das Fenster senkrecht so wenig wie noetig, dass die Spanne ganz drin liegt.
-    Passt sie nicht hinein, sitzt das Fenster mittig auf der Spanne."""
+    Passt sie nicht hinein, sitzt das Fenster mittig auf der Spanne. Mit pflicht (Gesichtsbox)
+    bleibt diese immer ganz im Fenster; sie hat Vorrang vor der Spanne."""
     if spanne is None:
         return fenster
     s0, s1 = spanne
@@ -94,6 +101,8 @@ def _mit_spanne(fenster: Box, spanne: tuple[int, int] | None, hoehe: int) -> Box
         y = min(max(fenster.y, s1 - fenster.h), s0)
     else:
         y = int(round((s0 + s1) / 2 - fenster.h / 2))
+    if pflicht is not None:
+        y = min(max(y, pflicht.y + pflicht.h - fenster.h), pflicht.y)
     y = min(max(y, 0), hoehe - fenster.h)
     return Box(fenster.x, y, fenster.w, fenster.h)
 
@@ -115,7 +124,8 @@ def ausschnitte(
         gesicht = layout.gesichter[0]
         cx, cy = gesicht.mitte
         oben = _mit_spanne(
-            _fenster(3.0 * gesicht.h, halb, breite, hoehe, cx, cy), _spanne_von(layout, 0), hoehe
+            _fenster(FACECAM_FENSTER_FAKTOR * gesicht.h, halb, breite, hoehe, cx, cy),
+            _spanne_von(layout, 0), hoehe, pflicht=gesicht,
         )
         unten = _fenster(0.65 * hoehe, halb, breite, hoehe, breite / 2, hoehe / 2)
         return [oben, unten]

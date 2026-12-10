@@ -1,6 +1,6 @@
 """Probelauf fuer Rankings: bewertet Clips mit der echten Kette und baut bei fuenf ein Video.
 
-Aufruf: python tools/ranking_probe.py <ausgabeordner> <clip_id>...
+Aufruf: python tools/ranking_probe.py <ausgabeordner> [--name <Streamer>] <clip_id>...
 Bei genau fuenf IDs (Platz 5 zuerst) entstehen ranking.mp4 und platz<N>.png, sonst nur
 bewertung.txt. Benoetigt TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET und OPENROUTER_API_KEY.
 """
@@ -21,7 +21,7 @@ from clips.fenster import grundfenster  # noqa: E402
 from clips.modell import Clip  # noqa: E402
 from clips.suche import umgebung_oder_ende  # noqa: E402
 from clips.twitch import Twitch  # noqa: E402
-from clips.vorschlag import analyse_echt  # noqa: E402
+from clips.vorschlag import analyse_echt, formattitel  # noqa: E402
 
 PLAETZE = 5
 
@@ -40,6 +40,24 @@ def bericht(zeilen: list[dict]) -> str:
             f"  Grundfenster {z['start']} bis {z['ende']}",
         ]))
     return "\n\n".join(teile) + "\n"
+
+
+def optionen(argv: list[str]) -> tuple[list[str], str | None]:
+    """Trennt --name <Streamer> von den Clip-IDs."""
+    ids = list(argv)
+    name = None
+    if "--name" in ids:
+        i = ids.index("--name")
+        if i + 1 >= len(ids):
+            raise SystemExit("--name braucht einen Streamernamen")
+        name = ids[i + 1]
+        del ids[i:i + 2]
+    return ids, name
+
+
+def probe_titel(name: str) -> str:
+    """Titel wie die Produktion ihn fuer das Format momente bildet."""
+    return formattitel("momente", name, 1, None)
 
 
 def _clips_holen(twitch: Twitch, ids: list[str]) -> list[tuple[Clip, str]]:
@@ -67,15 +85,20 @@ def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print(__doc__)
         return 2
+    ids, streamer = optionen(argv[2:])
+    if not ids:
+        print(__doc__)
+        return 2
     ordner = Path(argv[1])
     ordner.mkdir(parents=True, exist_ok=True)
     ffmpeg = _ffmpeg_auf_pfad(ordner)
     modelle = load_config(WURZEL / "streamers.yml").llm_modelle
-    clips = _clips_holen(Twitch(env["TWITCH_CLIENT_ID"], env["TWITCH_CLIENT_SECRET"]), argv[2:])
+    clips = _clips_holen(Twitch(env["TWITCH_CLIENT_ID"], env["TWITCH_CLIENT_SECRET"]), ids)
 
     zeilen: list[dict] = []
     kandidaten: list[dict] = []
-    for clip, name in clips:
+    for clip, clipname in clips:
+        name = streamer or clipname
         a = analyse_echt(clip, ordner)
         if a is None:
             print(f"Download fehlgeschlagen: {clip.id}", file=sys.stderr)
@@ -102,7 +125,7 @@ def main(argv: list[str]) -> int:
     (ordner / "bewertung.txt").write_text(bericht(zeilen), encoding="utf-8")
     print(f"bewertung.txt geschrieben ({len(zeilen)} Clips)")
 
-    if len(argv) - 2 != PLAETZE or len(kandidaten) != PLAETZE:
+    if len(ids) != PLAETZE or len(kandidaten) != PLAETZE:
         return 0
     eintrag = {"login": clips[0][0].broadcaster_login, "plaetze": kandidaten, "ersatz": []}
     auswahl = [{"clip": k["id"], "kurztitel": k["kurztitel"]} for k in kandidaten]
@@ -112,7 +135,7 @@ def main(argv: list[str]) -> int:
         print(f"Kein Video: {fehler}", file=sys.stderr)
         return 1
     ziel = ordner / "ranking.mp4"
-    dauer = ranking_render.rendern_ranking(teile, f"Top 5 {clips[0][1]} Probe", ziel, ffmpeg)
+    dauer = ranking_render.rendern_ranking(teile, probe_titel(streamer or clips[0][1]), ziel, ffmpeg)
     print(f"ranking.mp4 geschrieben ({dauer:.1f} s)")
     # Teile liegen in Reihenfolge Platz 5 bis 1 hintereinander im Video.
     anfang = 0.0
