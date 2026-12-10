@@ -6,9 +6,10 @@ from dataclasses import dataclass
 import requests
 
 from clips.ranking_render import kurztitel_saeubern
-from clips.sprachmodell import KATEGORIEN, ZEITLIMIT_S, _anfrage_prompt
+from clips.sprachmodell import EINZEL_ZEITLIMIT_S, KATEGORIEN, _anfrage_prompt
 from clips.untertitel import Wort
 
+MOMENT_ZEITLIMIT_S = EINZEL_ZEITLIMIT_S  # je Anfrage (90 s), gleiche Zahl wie bei der Ueberschrift
 GRUPPE = 5  # Clips je Modellaufruf
 LEITPLANKE_S = 6.0  # so weit darf kontext_start hoechstens vor moment liegen (ohne Begruendung)
 PAUSE_S = 0.7  # Pause zwischen Woertern, ab der das Transkript eine neue Zeile beginnt
@@ -166,12 +167,12 @@ def bewerten(
         gruppe = clips[i : i + GRUPPE]
         prompt = _prompt(gruppe, name)
         for modell in modelle:
-            timeout = ZEITLIMIT_S
+            timeout = MOMENT_ZEITLIMIT_S
             if ende is not None:
                 rest = ende - uhr()
                 if rest <= 0:
                     break
-                timeout = min(ZEITLIMIT_S, rest)
+                timeout = min(MOMENT_ZEITLIMIT_S, rest)
             roh = _anfrage_prompt(modell, prompt, schluessel, http, timeout)
             if roh is None:
                 continue

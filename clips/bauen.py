@@ -12,7 +12,7 @@ from clips.sprachmodell import ueberschrift as ueberschrift_modell, ueberschrift
 from clips.untertitel import Wort, ass_text, einblenden, transkribieren
 
 UNTERTITEL_Y = 1390
-EINZEL_FRIST_S = 45  # Obergrenze fuer den Modellaufruf der Momentbewertung je Einzelclip
+EINZEL_FRIST_S = 120  # Obergrenze fuer den Modellaufruf der Momentbewertung je Einzelclip
 MIN_SCHNITT_S = 1.5  # kuerzere Vorlaeufe werden nicht abgeschnitten
 MIN_REST_S = 8.0  # so viel Clip muss nach dem Schnitt mindestens bleiben
 

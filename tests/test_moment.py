@@ -188,6 +188,15 @@ def test_timeout_wird_auf_rest_der_frist_begrenzt(fake_http, gueltig):
     assert http.aufrufe[0]["timeout"] == 15.0
 
 
+def test_timeout_ohne_fristdruck_ist_volles_zeitlimit(fake_http, gueltig):
+    from clips.moment import MOMENT_ZEITLIMIT_S
+
+    http = fake_http([json.dumps({"c1": gueltig})])
+    bewerten([_clip()], ["m1:free"], GEHEIM, session=http, frist_s=120.0, uhr=lambda: 0.0)
+    assert MOMENT_ZEITLIMIT_S == 90
+    assert http.aufrufe[0]["timeout"] == 90
+
+
 def test_log_enthaelt_keine_antwort_und_keinen_schluessel(fake_http, caplog):
     http = fake_http(["geheimer Antworttext"])
     with caplog.at_level("DEBUG"):

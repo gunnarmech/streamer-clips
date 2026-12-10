@@ -230,7 +230,7 @@ def test_bauen_reicht_start_an_rendern(stuetzen, monkeypatch, tmp_path):
     g = bauen.bauen(CLIP, tmp_path, "Trymacs", ["m"], "k")
     assert stuetzen["aufrufe"][-1]["start"] == 7.5 and g.start == 7.5
     a = stuetzen["bewerten_aufrufe"][0]
-    assert a["frist_s"] == bauen.EINZEL_FRIST_S == 45 and a["name"] == "Trymacs"
+    assert a["frist_s"] == bauen.EINZEL_FRIST_S == 120 and a["name"] == "Trymacs"
     assert a["modelle"] == ["m"] and a["schluessel"] == "k"
     assert a["clips"][0]["id"] == "abc" and a["clips"][0]["dauer"] == 30.0
 

@@ -14,7 +14,8 @@ log = logging.getLogger(__name__)
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 ZEITLIMIT_S = 60
-UEBERSCHRIFT_FRIST_S = 45
+EINZEL_ZEITLIMIT_S = 90  # je Anfrage bei Einzelclips (Ueberschrift, Moment): das zweite Gratismodell braucht ~100 s
+UEBERSCHRIFT_FRIST_S = 120
 
 KATEGORIEN: dict[str, str] = {
     "rage": "ausrasten, schreien, wütend",
@@ -182,7 +183,7 @@ def ueberschrift(
             rest = ende - uhr()
             if rest <= 0:
                 break
-            roh = _anfrage_prompt(modell, prompt, schluessel, http, min(ZEITLIMIT_S, rest))
+            roh = _anfrage_prompt(modell, prompt, schluessel, http, min(EINZEL_ZEITLIMIT_S, rest))
             gueltig = _ueberschrift_pruefen(roh, titel)
             if gueltig:
                 return gueltig

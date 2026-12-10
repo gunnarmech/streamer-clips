@@ -14,7 +14,7 @@ permissions:
 jobs:
   archiv:
     runs-on: ubuntu-latest
-    timeout-minutes: 33
+    timeout-minutes: 43
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           ZUSTAND_DIR: zustand
-        timeout-minutes: 27
+        timeout-minutes: 37
         run: python -m clips.archiv
       - name: Zustand sichern
         if: always()

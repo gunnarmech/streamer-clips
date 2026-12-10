@@ -204,17 +204,18 @@ class _Sitzung:
 
 
 def test_ueberschrift_frist_stoppt_weitere_modelle():
-    # jede Uhrablesung vergeht 30 s: nach Ablauf der 45 s wird kein weiteres Modell gefragt
+    # jede Uhrablesung vergeht 70 s: nach Ablauf der 120 s wird kein weiteres Modell gefragt
     sitzung = _Sitzung()
     erg = ueberschrift("Flugschule mit Trymacs", "", "Trymacs", ["a", "b", "c", "d"], GEHEIM,
-                       session=sitzung, uhr=_Uhr(30.0))
+                       session=sitzung, uhr=_Uhr(70.0))
     assert erg == "Flugschule mit Trymacs"
-    assert len(sitzung.timeouts) == 1 and sitzung.timeouts[0] == 15.0
+    assert len(sitzung.timeouts) == 1 and sitzung.timeouts[0] == 50.0
 
 
 def test_ueberschrift_timeout_je_anfrage_hoechstens_zeitlimit():
     sitzung = _Sitzung()
     ueberschrift("o7", "", "Trymacs", ["a", "b"], GEHEIM, session=sitzung, uhr=_Uhr(0.0))
-    from clips.sprachmodell import UEBERSCHRIFT_FRIST_S, ZEITLIMIT_S
+    from clips.sprachmodell import EINZEL_ZEITLIMIT_S, UEBERSCHRIFT_FRIST_S
 
-    assert sitzung.timeouts == [min(ZEITLIMIT_S, UEBERSCHRIFT_FRIST_S)] * 2
+    assert EINZEL_ZEITLIMIT_S == 90 and UEBERSCHRIFT_FRIST_S == 120
+    assert sitzung.timeouts == [90, 90]
