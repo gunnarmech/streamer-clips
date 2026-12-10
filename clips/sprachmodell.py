@@ -1,4 +1,4 @@
-"""Kategorie und Kurztitel je Clip ueber Gratismodelle von OpenRouter, mit Rueckfall ohne Modell."""
+"""Anfragen an Gratismodelle von OpenRouter: gemeinsame Anfrage mit harter Frist und Ueberschrift je Einzelclip."""
 
 import json
 import logging
@@ -13,8 +13,7 @@ from clips.schnitt import _lesbar
 log = logging.getLogger(__name__)
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
-ZEITLIMIT_S = 60
-EINZEL_ZEITLIMIT_S = 90  # je Anfrage bei Einzelclips (Ueberschrift, Moment): das zweite Gratismodell braucht ~100 s
+EINZEL_ZEITLIMIT_S = 110  # je Anfrage (Ueberschrift, Moment): gemessen braucht das zweite Gratismodell 72 bis 102 s
 UEBERSCHRIFT_FRIST_S = 120
 
 KATEGORIEN: dict[str, str] = {
@@ -23,33 +22,6 @@ KATEGORIEN: dict[str, str] = {
     "lachflash": "unkontrolliertes Lachen",
     "fails": "etwas geht schief, Missgeschick",
 }
-
-SCHLUESSELWOERTER: dict[str, tuple[str, ...]] = {
-    "rage": ("rage", "ausraster", "wut", "schreit"),
-    "lost": ("lost",),
-    "lachflash": ("lachflash", "lachen", "lol"),
-    "fails": ("fail",),
-}
-
-
-def _prompt(clips: list[dict]) -> str:
-    kategorien = "\n".join(f'- "{k}": {beschr}' for k, beschr in KATEGORIEN.items())
-    eintraege = "\n".join(
-        f'ID {c["id"]}\nTwitch-Titel: {c["titel"]}\nTranskript: {(c.get("text") or "")[:600]}\n'
-        for c in clips
-    )
-    return (
-        "Du bist Redakteur für deutsche TikTok-Clip-Rankings.\n"
-        "Ordne jeden Clip einer Kategorie zu oder null, wenn keine passt:\n"
-        f"{kategorien}\n\n"
-        "Gib zu jedem Clip einen witzigen deutschen Kurztitel mit 2 bis 4 Wörtern. "
-        "Er darf nicht der Twitch-Titel sein. "
-        'Beispiele guter Kurztitel: "Koffeinfreier Kaffee", "Pizza Ananas", '
-        '"Kein Spotify Premium", "Kleine Trinkpause".\n\n'
-        'Antworte nur mit JSON in der Form {"<id>": {"kategorie": "<schluessel oder null>", '
-        '"kurztitel": "<text>"}}, ohne weiteren Text.\n\n'
-        f"Clips:\n{eintraege}"
-    )
 
 
 def _json_lesen(inhalt: str) -> dict | None:
@@ -64,70 +36,50 @@ def _json_lesen(inhalt: str) -> dict | None:
     return roh if isinstance(roh, dict) else None
 
 
-def _anfrage(modell: str, clips: list[dict], schluessel: str, http) -> dict | None:
-    return _anfrage_prompt(modell, _prompt(clips), schluessel, http)
+class _FristAbgelaufen(Exception):
+    pass
+
+
+def _body_lesen(antwort, ende: float, uhr) -> bytes:
+    """Liest den Body in Stuecken und prueft nach jedem die Uhr. OpenRouter sendet sofort Leerraum
+    als Keepalive; deshalb bricht requests' timeout (je Lesevorgang) eine lahme Anfrage nie ab."""
+    teile = []
+    for stueck in antwort.iter_content(chunk_size=None):
+        teile.append(stueck)
+        if uhr() > ende:
+            raise _FristAbgelaufen
+    return b"".join(teile)
 
 
 def _anfrage_prompt(
-    modell: str, prompt: str, schluessel: str, http, timeout: float = ZEITLIMIT_S
+    modell: str, prompt: str, schluessel: str, http, timeout: float, uhr=time.monotonic
 ) -> dict | None:
+    """Eine Anfrage; timeout ist die harte Gesamtfrist (auch fuer den Verbindungsaufbau)."""
+    ende = uhr() + timeout
+    antwort = None
     try:
         antwort = http.post(
             URL,
             headers={"Authorization": f"Bearer {schluessel}"},
             json={"model": modell, "messages": [{"role": "user", "content": prompt}]},
             timeout=timeout,
+            stream=True,
         )
         if antwort.status_code != 200:
             log.warning("Modell %s: HTTP %s", modell, antwort.status_code)
             return None
-        return _json_lesen(antwort.json()["choices"][0]["message"]["content"])
+        daten = json.loads(_body_lesen(antwort, ende, uhr))
+        return _json_lesen(daten["choices"][0]["message"]["content"])
+    except _FristAbgelaufen:
+        log.warning("Modell %s: Frist ueberschritten", modell)
+        return None
     except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as fehler:
         # Nur der Fehlertyp, nie Text der Antwort oder der Anfrage (Schluessel).
         log.warning("Modell %s: %s", modell, type(fehler).__name__)
         return None
-
-
-def _rueckfall(clip: dict) -> dict:
-    heu = f'{clip.get("titel", "")} {clip.get("text", "")}'.lower()
-    kategorie = next(
-        (k for k, woerter in SCHLUESSELWOERTER.items() if any(w in heu for w in woerter)), None
-    )
-    return {"kategorie": kategorie, "kurztitel": kurztitel_saeubern(clip.get("titel", ""))}
-
-
-def _modell_eintrag(roh, clip: dict) -> dict | None:
-    if not isinstance(roh, dict):
-        return None
-    kategorie = roh.get("kategorie")
-    if not (isinstance(kategorie, str) and kategorie in KATEGORIEN):
-        kategorie = None
-    kurztitel = roh.get("kurztitel")
-    sauber = kurztitel_saeubern(kurztitel) if isinstance(kurztitel, str) else ""
-    if sauber in ("", "Moment"):
-        sauber = kurztitel_saeubern(clip.get("titel", ""))
-    return {"kategorie": kategorie, "kurztitel": sauber}
-
-
-def einschaetzen(
-    clips: list[dict], modelle: list[str], schluessel: str | None, session=None
-) -> dict[str, dict]:
-    """Je Clip-ID {"kategorie": str | None, "kurztitel": str}. Fehlende Werte kommen aus dem Rueckfall."""
-    ergebnis: dict[str, dict] = {}
-    if schluessel and clips:
-        http = session or requests
-        for modell in modelle:
-            roh = _anfrage(modell, clips, schluessel, http)
-            if roh is None:
-                continue
-            for clip in clips:
-                eintrag = _modell_eintrag(roh.get(str(clip["id"])), clip)
-                if eintrag:
-                    ergebnis[clip["id"]] = eintrag
-            break
-    for clip in clips:
-        ergebnis.setdefault(clip["id"], _rueckfall(clip))
-    return ergebnis
+    finally:
+        if antwort is not None:
+            antwort.close()
 
 
 def _woerter_mit_buchstaben(text: str) -> int:

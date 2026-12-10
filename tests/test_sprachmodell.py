@@ -5,8 +5,7 @@ import responses
 
 from clips.sprachmodell import (
     KATEGORIEN,
-    SCHLUESSELWOERTER,
-    einschaetzen,
+    _anfrage_prompt,
     ueberschrift,
     ueberschrift_rueckfall,
 )
@@ -19,103 +18,8 @@ def _antwort(inhalt: str) -> dict:
     return {"choices": [{"message": {"content": inhalt}}]}
 
 
-def _clip(id_="c1", titel="Trymacs Ausraster", text="er schreit"):
-    return {"id": id_, "titel": titel, "text": text}
-
-
 def test_konstanten():
     assert set(KATEGORIEN) == {"rage", "lost", "lachflash", "fails"}
-    assert set(SCHLUESSELWOERTER) == set(KATEGORIEN)
-
-
-@responses.activate
-def test_modell_antwort():
-    inhalt = json.dumps({"c1": {"kategorie": "rage", "kurztitel": "  Kleine   Trinkpause "}})
-    responses.add(responses.POST, URL, json=_antwort(inhalt))
-    erg = einschaetzen([_clip()], ["m1:free"], GEHEIM)
-    assert erg == {"c1": {"kategorie": "rage", "kurztitel": "Kleine Trinkpause"}}
-    anfrage = responses.calls[0].request
-    assert anfrage.headers["Authorization"] == f"Bearer {GEHEIM}"
-    assert json.loads(anfrage.body)["model"] == "m1:free"
-
-
-@responses.activate
-def test_codezaun_wird_entfernt():
-    inhalt = "```json\n" + json.dumps({"c1": {"kategorie": "fails", "kurztitel": "Pizza Ananas"}}) + "\n```"
-    responses.add(responses.POST, URL, json=_antwort(inhalt))
-    erg = einschaetzen([_clip()], ["m1:free"], GEHEIM)
-    assert erg["c1"] == {"kategorie": "fails", "kurztitel": "Pizza Ananas"}
-
-
-@responses.activate
-def test_kaputtes_json_rueckfall():
-    responses.add(responses.POST, URL, json=_antwort("Tut mir leid, kein JSON."))
-    responses.add(responses.POST, URL, status=429, json={"error": "limit"})
-    erg = einschaetzen([_clip()], ["m1:free", "m2:free"], GEHEIM)
-    assert erg == {"c1": {"kategorie": "rage", "kurztitel": "Trymacs Ausraster"}}
-    assert len(responses.calls) == 2
-
-
-@responses.activate
-def test_ohne_schluessel():
-    erg = einschaetzen([_clip(), _clip("c2", "Lachflash pur", "")], ["m1:free"], None)
-    assert len(responses.calls) == 0
-    assert erg["c1"]["kategorie"] == "rage"
-    assert erg["c2"] == {"kategorie": "lachflash", "kurztitel": "Lachflash pur"}
-
-
-@responses.activate
-def test_fehler_ohne_schluessel_im_text(caplog):
-    responses.add(responses.POST, URL, status=500, body=f"Fehler fuer Bearer {GEHEIM}")
-    with caplog.at_level(logging.DEBUG):
-        erg = einschaetzen([_clip()], ["m1:free"], GEHEIM)
-    assert erg["c1"]["kategorie"] == "rage"
-    assert GEHEIM not in caplog.text
-    assert GEHEIM not in json.dumps(erg)
-
-
-@responses.activate
-def test_unbekannte_kategorie():
-    inhalt = json.dumps({"c1": {"kategorie": "drama", "kurztitel": "Grosses Theater"}})
-    responses.add(responses.POST, URL, json=_antwort(inhalt))
-    erg = einschaetzen([_clip(titel="nichts", text="nichts")], ["m1:free"], GEHEIM)
-    assert erg["c1"] == {"kategorie": None, "kurztitel": "Grosses Theater"}
-
-
-@responses.activate
-def test_fehlende_ids_ueber_rueckfall():
-    inhalt = json.dumps({"c1": {"kategorie": "lost", "kurztitel": "Ganz verwirrt"}})
-    responses.add(responses.POST, URL, json=_antwort(inhalt))
-    erg = einschaetzen([_clip(), _clip("c2", "Epischer Fail", "")], ["m1:free"], GEHEIM)
-    assert erg["c1"]["kategorie"] == "lost"
-    assert erg["c2"] == {"kategorie": "fails", "kurztitel": "Epischer Fail"}
-    assert len(responses.calls) == 1
-
-
-@responses.activate
-def test_kategorie_kein_string():
-    inhalt = json.dumps({"c1": {"kategorie": ["rage"], "kurztitel": "Grosses Theater"}})
-    responses.add(responses.POST, URL, json=_antwort(inhalt))
-    erg = einschaetzen([_clip(titel="nichts", text="nichts")], ["m1:free"], GEHEIM)
-    assert erg["c1"] == {"kategorie": None, "kurztitel": "Grosses Theater"}
-
-
-@responses.activate
-def test_kurztitel_leer_oder_kein_string_nimmt_twitch_titel():
-    inhalt = json.dumps(
-        {
-            "c1": {"kategorie": "rage", "kurztitel": ""},
-            "c2": {"kategorie": "fails", "kurztitel": 42},
-            "c3": {"kategorie": None, "kurztitel": ["a"]},
-            "c4": {"kategorie": None, "kurztitel": None},
-        }
-    )
-    responses.add(responses.POST, URL, json=_antwort(inhalt))
-    clips = [_clip(f"c{i}", f"Titel {i}", "") for i in range(1, 5)]
-    erg = einschaetzen(clips, ["m1:free"], GEHEIM)
-    assert [erg[f"c{i}"]["kurztitel"] for i in range(1, 5)] == [f"Titel {i}" for i in range(1, 5)]
-    assert erg["c1"]["kategorie"] == "rage"
-    assert erg["c2"]["kategorie"] == "fails"
 
 
 def _ueb(text: str) -> dict:
@@ -194,11 +98,14 @@ class _Sitzung:
     def __init__(self):
         self.timeouts = []
 
-    def post(self, url, headers, json, timeout):
+    def post(self, url, headers, json, timeout, stream=False):
         self.timeouts.append(timeout)
 
         class Antwort:
             status_code = 429
+
+            def close(self):
+                pass
 
         return Antwort()
 
@@ -217,5 +124,57 @@ def test_ueberschrift_timeout_je_anfrage_hoechstens_zeitlimit():
     ueberschrift("o7", "", "Trymacs", ["a", "b"], GEHEIM, session=sitzung, uhr=_Uhr(0.0))
     from clips.sprachmodell import EINZEL_ZEITLIMIT_S, UEBERSCHRIFT_FRIST_S
 
-    assert EINZEL_ZEITLIMIT_S == 90 and UEBERSCHRIFT_FRIST_S == 120
-    assert sitzung.timeouts == [90, 90]
+    assert EINZEL_ZEITLIMIT_S == 110 and UEBERSCHRIFT_FRIST_S == 120
+    assert sitzung.timeouts == [110, 110]
+
+
+class _LahmeAntwort:
+    """Sendet Leerraum als Keepalive und die Nutzdaten erst spaet (wie OpenRouter bei langsamen Modellen)."""
+
+    status_code = 200
+
+    def __init__(self, uhr, stuecke):
+        self.uhr = uhr
+        self.stuecke = stuecke
+        self.geschlossen = False
+        self.gelesen = 0
+
+    def iter_content(self, chunk_size=None):
+        for sekunden, stueck in self.stuecke:
+            self.uhr.t += sekunden
+            self.gelesen += 1
+            yield stueck
+
+    def close(self):
+        self.geschlossen = True
+
+
+class _LahmeSitzung:
+    def __init__(self, antwort):
+        self.antwort = antwort
+        self.kwargs = None
+
+    def post(self, url, **kwargs):
+        self.kwargs = kwargs
+        return self.antwort
+
+
+def test_anfrage_harte_frist_trotz_keepalive(caplog):
+    uhr = _Uhr(0.0)
+    inhalt = json.dumps(_antwort(json.dumps({"x": 1}))).encode()
+    antwort = _LahmeAntwort(uhr, [(10.0, b" "), (30.0, b" "), (30.0, inhalt)])
+    sitzung = _LahmeSitzung(antwort)
+    with caplog.at_level(logging.WARNING):
+        assert _anfrage_prompt("m", "p", GEHEIM, sitzung, 20.0, uhr=uhr) is None
+    assert antwort.geschlossen
+    assert antwort.gelesen == 2  # nach dem zweiten Stueck (40 s > 20 s) abgebrochen
+    assert sitzung.kwargs["stream"] is True and sitzung.kwargs["timeout"] == 20.0
+    assert GEHEIM not in caplog.text
+
+
+def test_anfrage_antwort_innerhalb_der_frist_wird_gelesen():
+    uhr = _Uhr(0.0)
+    inhalt = json.dumps(_antwort(json.dumps({"x": 1}))).encode()
+    antwort = _LahmeAntwort(uhr, [(1.0, b"  "), (1.0, inhalt[:10]), (1.0, inhalt[10:])])
+    assert _anfrage_prompt("m", "p", GEHEIM, _LahmeSitzung(antwort), 20.0, uhr=uhr) == {"x": 1}
+    assert antwort.geschlossen

@@ -22,8 +22,11 @@ class _Antwort:
         self.status_code = status
         self._inhalt = inhalt
 
-    def json(self):
-        return {"choices": [{"message": {"content": self._inhalt}}]}
+    def iter_content(self, chunk_size=None):
+        yield json.dumps({"choices": [{"message": {"content": self._inhalt}}]}).encode()
+
+    def close(self):
+        pass
 
 
 class FakeHttp:
@@ -33,7 +36,7 @@ class FakeHttp:
         self.antworten = list(antworten)
         self.aufrufe: list[dict] = []
 
-    def post(self, url, headers=None, json=None, timeout=None):
+    def post(self, url, headers=None, json=None, timeout=None, stream=False):
         self.aufrufe.append({"url": url, "headers": headers, "json": json, "timeout": timeout})
         inhalt = self.antworten.pop(0) if self.antworten else None
         return _Antwort(500, None) if inhalt is None else _Antwort(200, inhalt)
@@ -193,8 +196,8 @@ def test_timeout_ohne_fristdruck_ist_volles_zeitlimit(fake_http, gueltig):
 
     http = fake_http([json.dumps({"c1": gueltig})])
     bewerten([_clip()], ["m1:free"], GEHEIM, session=http, frist_s=120.0, uhr=lambda: 0.0)
-    assert MOMENT_ZEITLIMIT_S == 90
-    assert http.aufrufe[0]["timeout"] == 90
+    assert MOMENT_ZEITLIMIT_S == 110
+    assert http.aufrufe[0]["timeout"] == 110
 
 
 def test_log_enthaelt_keine_antwort_und_keinen_schluessel(fake_http, caplog):
