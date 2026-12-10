@@ -483,3 +483,15 @@ def test_auswahl_lesen_leer_nur_bei_fertig():
             auswahl_lesen("[]", ranking_dict(status))
     with pytest.raises(ValueError):
         auswahl_lesen(json.dumps(auswahl()[:4]), ranking_dict("fertig"))
+
+
+def test_verworfenes_ranking_wird_abgewiesen(tmp_path):
+    s = Spuren()
+    z = zustand("verworfen")
+    vorher = json.dumps(z.rankings["r1"], sort_keys=True)
+    z = s.lauf(z, tmp_path)
+    assert s.render_aufrufe == 0 and s.uploads == [] and s.meldungen == []
+    assert len(s.hinweise) == 1 and "verworfen" in s.hinweise[0][0] + s.hinweise[0][1]
+    assert z.rankings["r1"]["status"] == "verworfen"
+    assert json.dumps(z.rankings["r1"], sort_keys=True) == vorher
+    assert "r-r1" not in z.clips

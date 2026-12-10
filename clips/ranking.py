@@ -159,6 +159,9 @@ def lauf(
     if r is None:
         sagen(f"Ranking fehlgeschlagen: {ranking_id}", "Ranking nicht im Zustand gefunden")
         return z
+    if r.get("status") == "verworfen":
+        sagen(f"Ranking verworfen: {r.get('titel', ranking_id)}", "Ranking verworfen, nichts getan")
+        return z
     if r.get("status") == "fertig":
         c = z.clips.get(f"r-{ranking_id}")
         if c and c.get("asset_url") and c.get("status") == "fehler":
