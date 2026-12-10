@@ -61,29 +61,37 @@ def _zahl(wert) -> float | None:
     return float(wert)
 
 
-def pruefen(roh: object, dauer: float, titel: str) -> Bewertung | None:
-    """Gueltige Bewertung oder None. Ein widerspruechlicher Eintrag wird als Ganzes verworfen."""
+def pruefen(roh: object, dauer: float, titel: str, nur_zeiten: bool = False) -> Bewertung | None:
+    """Gueltige Bewertung oder None. Ein widerspruechlicher Eintrag wird als Ganzes verworfen.
+    Mit nur_zeiten zaehlen allein Zeiten und Reihenfolge samt Leitplanke; Punkte, Kurztitel und
+    Worum sind dann nicht noetig (der Einzelclip braucht nur den Start) und fallen auf leere Werte."""
     if not isinstance(roh, dict):
         return None
-    punkte = roh.get("punkte")
-    if isinstance(punkte, bool) or not isinstance(punkte, int) or not 1 <= punkte <= 10:
-        return None
-    verstaendlich = roh.get("verstaendlich")
-    worum = roh.get("worum")
     begruendung = roh.get("begruendung", "")
-    kurztitel = roh.get("kurztitel")
-    if not isinstance(verstaendlich, bool) or not isinstance(worum, str):
-        return None
-    if not isinstance(begruendung, str) or not isinstance(kurztitel, str):
-        return None
-    sauber = kurztitel_saeubern(kurztitel)
-    if (
-        sauber == "Moment"
-        or "…" in sauber
-        or not 2 <= len(sauber.split()) <= 4
-        or sauber.lower() == titel.strip().lower()
-    ):
-        return None
+    if not isinstance(begruendung, str):
+        if not nur_zeiten:
+            return None
+        begruendung = ""
+    punkte, verstaendlich, worum, sauber = 0, False, "", ""
+    if not nur_zeiten:
+        punkte = roh.get("punkte")
+        if isinstance(punkte, bool) or not isinstance(punkte, int) or not 1 <= punkte <= 10:
+            return None
+        verstaendlich = roh.get("verstaendlich")
+        worum = roh.get("worum")
+        kurztitel = roh.get("kurztitel")
+        if not isinstance(verstaendlich, bool) or not isinstance(worum, str):
+            return None
+        if not isinstance(kurztitel, str):
+            return None
+        sauber = kurztitel_saeubern(kurztitel)
+        if (
+            sauber == "Moment"
+            or "…" in sauber
+            or not 2 <= len(sauber.split()) <= 4
+            or sauber.lower() == titel.strip().lower()
+        ):
+            return None
     start, moment, ende = (_zahl(roh.get(k)) for k in ("kontext_start", "moment", "reaktion_ende"))
     if start is None or moment is None or ende is None:
         return None
@@ -121,7 +129,7 @@ def _prompt(clips: list[dict], name: str) -> str:
         "- punkte: ganze Zahl 1 bis 10.\n"
         "- verstaendlich: true oder false, ob der Clip ohne Vorwissen verständlich ist.\n"
         "- worum: ein Satz, worum es im Clip geht.\n"
-        "- kurztitel: 2 bis 4 Wörter, benennt den Moment witzig, kein Zitatfetzen, "
+        "- kurztitel: 2 bis 4 Wörter, höchstens 32 Zeichen, benennt den Moment witzig, kein Zitatfetzen, "
         'nicht der Twitch-Titel. Beispiele: "Koffeinfreier Kaffee", "Pizza Ananas", '
         '"Kein Spotify Premium", "Kleine Trinkpause".\n'
         f"- kategorie: eine von {kategorien} oder null, wenn keine passt.\n"
@@ -152,11 +160,11 @@ def _prompt(clips: list[dict], name: str) -> str:
 
 def bewerten(
     clips: list[dict], modelle: list[str], schluessel: str | None, session=None,
-    frist_s: float | None = None, uhr=time.monotonic, name: str = "",
+    frist_s: float | None = None, uhr=time.monotonic, name: str = "", nur_zeiten: bool = False,
 ) -> dict[str, Bewertung] | None:
     """Je gueltigem Clip-ID eine Bewertung; ungueltige Clips fehlen. None, wenn kein Modell
     gueltiges JSON lieferte (oder kein Schluessel da ist). Je GRUPPE Clips ein Aufruf; das erste
-    Modell mit gueltigem JSON zaehlt. Alle Anfragen zusammen dauern hoechstens frist_s (falls gesetzt)."""
+    Modell mit gueltigem JSON zaehlt. nur_zeiten: siehe pruefen. Alle Anfragen zusammen dauern hoechstens frist_s (falls gesetzt)."""
     if not schluessel or not clips:
         return None
     http = session or requests
@@ -178,7 +186,7 @@ def bewerten(
                 continue
             json_erhalten = True
             for clip in gruppe:
-                bewertung = pruefen(roh.get(str(clip["id"])), clip["dauer"], clip["titel"])
+                bewertung = pruefen(roh.get(str(clip["id"])), clip["dauer"], clip["titel"], nur_zeiten)
                 if bewertung:
                     ergebnis[clip["id"]] = bewertung
             break

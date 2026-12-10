@@ -57,9 +57,10 @@ def stuetzen(monkeypatch, tmp_path):
     monkeypatch.setattr(bauen.kern, "lautheit", lambda p: [0.0])
     monkeypatch.setattr(bauen.kern, "spitzen", lambda laut, a, b: [])
 
-    def fake_bewerten(clips, modelle, schluessel, session=None, frist_s=None, name=""):
+    def fake_bewerten(clips, modelle, schluessel, session=None, frist_s=None, name="", nur_zeiten=False):
         z["bewerten_aufrufe"].append(
-            {"clips": clips, "modelle": modelle, "schluessel": schluessel, "frist_s": frist_s, "name": name}
+            {"clips": clips, "modelle": modelle, "schluessel": schluessel, "frist_s": frist_s, "name": name,
+             "nur_zeiten": nur_zeiten}
         )
         if isinstance(z["bewertung"], Exception):
             raise z["bewertung"]
@@ -231,7 +232,7 @@ def test_bauen_reicht_start_an_rendern(stuetzen, monkeypatch, tmp_path):
     assert stuetzen["aufrufe"][-1]["start"] == 7.5 and g.start == 7.5
     a = stuetzen["bewerten_aufrufe"][0]
     assert a["frist_s"] == bauen.EINZEL_FRIST_S == 120 and a["name"] == "Trymacs"
-    assert a["modelle"] == ["m"] and a["schluessel"] == "k"
+    assert a["modelle"] == ["m"] and a["schluessel"] == "k" and a["nur_zeiten"] is True
     assert a["clips"][0]["id"] == "abc" and a["clips"][0]["dauer"] == 30.0
 
 

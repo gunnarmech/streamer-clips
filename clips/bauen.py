@@ -87,7 +87,7 @@ def _einzel_start_ermitteln(
             "spitzen": kern.spitzen(laut, 0.0, clip.duration),
         }
         bewertungen = moment.bewerten(
-            [eintrag], modelle, schluessel, frist_s=EINZEL_FRIST_S, name=name
+            [eintrag], modelle, schluessel, frist_s=EINZEL_FRIST_S, name=name, nur_zeiten=True
         )
     except Exception as fehler:
         _melden("Momentbewertung fehlgeschlagen", fehler)

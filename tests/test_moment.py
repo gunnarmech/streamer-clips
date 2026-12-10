@@ -86,6 +86,39 @@ def test_pruefen_ungueltig(gueltig, aenderung):
     assert pruefen(gueltig, 21.0, "nooreax unfall") is None
 
 
+@pytest.mark.parametrize("aenderung", [
+    {"kurztitel": ""}, {"kurztitel": "Allein"}, {"kurztitel": 5}, {"kurztitel": "nooreax unfall"},
+    {"worum": None}, {"punkte": 99}, {"verstaendlich": "ja"},
+])
+def test_pruefen_nur_zeiten_verlangt_keinen_brauchbaren_kurztitel(gueltig, aenderung):
+    gueltig.update(aenderung)
+    b = pruefen(gueltig, 21.0, "nooreax unfall", nur_zeiten=True)
+    assert b is not None
+    assert (b.kontext_start, b.moment, b.reaktion_ende) == (7.5, 10.0, 13.0)
+
+
+def test_pruefen_nur_zeiten_prueft_zeiten_und_leitplanke(gueltig):
+    assert pruefen({**gueltig, "kontext_start": 11.0}, 21.0, "t", nur_zeiten=True) is None
+    assert pruefen({**gueltig, "reaktion_ende": 25.0}, 21.0, "t", nur_zeiten=True) is None
+    b = pruefen({**gueltig, "kontext_start": 1.0, "kurztitel": ""}, 21.0, "t", nur_zeiten=True)
+    assert b.kontext_start == 10.0 - LEITPLANKE_S
+
+
+def test_bewerten_reicht_nur_zeiten_durch(fake_http, gueltig):
+    gueltig["kurztitel"] = ""
+    http = fake_http([json.dumps({"c1": gueltig})])
+    assert bewerten([_clip()], ["m1:free"], GEHEIM, session=http) == {}
+    http = fake_http([json.dumps({"c1": gueltig})])
+    erg = bewerten([_clip()], ["m1:free"], GEHEIM, session=http, nur_zeiten=True)
+    assert erg["c1"].moment == 10.0
+
+
+def test_prompt_begrenzt_kurztitel_auf_32_zeichen(fake_http, gueltig):
+    http = fake_http([json.dumps({"c1": gueltig})])
+    bewerten([_clip()], ["m1:free"], GEHEIM, session=http)
+    assert "höchstens 32 Zeichen" in http.prompt(0)
+
+
 def test_pruefen_kein_dict():
     assert pruefen("text", 21.0, "t") is None
     assert pruefen(None, 21.0, "t") is None
