@@ -271,3 +271,51 @@ def test_bauen_untertitel_zeiten_um_start_verschoben(stuetzen, monkeypatch, tmp_
     stuetzen["bewertung"] = bew(kontext_start=7.5)
     bauen.bauen(CLIP, tmp_path, "T", ["m"], "k")
     assert gesehen["versatz"] == 7.5
+
+
+def test_bauen_bildpruefung_wirkt_auf_start(stuetzen, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        bauen, "transkribieren", lambda p: [Wort("Wir", 7.5, 7.7), Wort("sind", 7.9, 8.0)]
+    )
+    stuetzen["bewertung"] = bew(kontext_start=3.0)
+    aufrufe = []
+
+    def fake_verrechnen(clip, b, bilder, modelle, schluessel, **kw):
+        aufrufe.append((clip, callable(bilder), modelle, schluessel))
+        from dataclasses import replace
+        return replace(b, kontext_start=7.6), None
+
+    monkeypatch.setattr(bauen.bild, "verrechnen", fake_verrechnen)
+    g = bauen.bauen(CLIP, tmp_path, "T", ["m"], "k", bildmodelle=["bm"])
+    assert g.start == 7.5
+    assert aufrufe[0][0]["id"] == "abc" and aufrufe[0][1] is True
+    assert aufrufe[0][2:] == (["bm"], "k")
+
+
+def test_bauen_bildpruefung_ohne_bildmodelle_bleibt_text(stuetzen, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        bauen, "transkribieren", lambda p: [Wort("Wir", 7.5, 7.7), Wort("sind", 7.9, 8.0)]
+    )
+    stuetzen["bewertung"] = bew(kontext_start=7.6)
+
+    def keine_standbilder(*a, **k):
+        raise AssertionError("ohne Bildmodelle darf nichts erzeugt werden")
+
+    monkeypatch.setattr(bauen.bild, "standbilder", keine_standbilder)
+    g = bauen.bauen(CLIP, tmp_path, "T", ["m"], "k")
+    assert g.start == 7.5
+
+
+def test_bauen_standbilder_fehler_textergebnis_bleibt(stuetzen, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(
+        bauen, "transkribieren", lambda p: [Wort("Wir", 7.5, 7.7), Wort("sind", 7.9, 8.0)]
+    )
+    stuetzen["bewertung"] = bew(kontext_start=7.6)
+
+    def kaputt(*a, **k):
+        raise RuntimeError("ffmpeg")
+
+    monkeypatch.setattr(bauen.bild, "standbilder", kaputt)
+    g = bauen.bauen(CLIP, tmp_path, "T", ["m"], "k", bildmodelle=["bm"])
+    assert g.start == 7.5
+    assert "Bildpruefung fehlgeschlagen: RuntimeError" in capsys.readouterr().err

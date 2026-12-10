@@ -158,7 +158,8 @@ def main() -> None:
 
     def bauen(c: Clip, tmp: str) -> Path:
         g = bauen_modul.bauen(
-            c, Path(tmp), namen[c.broadcaster_login], cfg.llm_modelle, schluessel
+            c, Path(tmp), namen[c.broadcaster_login], cfg.llm_modelle, schluessel,
+            bildmodelle=cfg.llm_bildmodelle,
         )
         gebaut[c.id] = g
         return g.pfad

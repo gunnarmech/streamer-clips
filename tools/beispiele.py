@@ -91,7 +91,8 @@ def main(argv: list[str]) -> int:
     ordner = Path(argv[1])
     ordner.mkdir(parents=True, exist_ok=True)
     ffmpeg = _ffmpeg_auf_pfad(ordner)
-    modelle = load_config(WURZEL / "streamers.yml").llm_modelle
+    cfg = load_config(WURZEL / "streamers.yml")
+    modelle, bildmodelle = cfg.llm_modelle, cfg.llm_bildmodelle
     schluessel = os.environ.get("OPENROUTER_API_KEY") or None
 
     zeiten: dict[str, float] = {}
@@ -108,7 +109,9 @@ def main(argv: list[str]) -> int:
     for clip_id, titel in angaben:
         zeiten.clear()
         clip = _clip_aus_datei(clip_id, titel, ordner)
-        gebaut = bauen.bauen(clip, ordner, modelle=modelle, schluessel=schluessel)
+        gebaut = bauen.bauen(
+            clip, ordner, modelle=modelle, schluessel=schluessel, bildmodelle=bildmodelle
+        )
         info = subprocess.run(
             [ffmpeg, "-i", str(gebaut.pfad)], capture_output=True, text=True,
             encoding="utf-8", errors="replace",

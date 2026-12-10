@@ -15,7 +15,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL))
 
 from beispiele import _ffmpeg_auf_pfad  # noqa: E402
-from clips import moment, ranking, ranking_render  # noqa: E402
+from clips import bild, moment, ranking, ranking_render  # noqa: E402
 from clips.config import load_config  # noqa: E402
 from clips.fenster import grundfenster  # noqa: E402
 from clips.modell import Clip  # noqa: E402
@@ -24,6 +24,13 @@ from clips.twitch import Twitch  # noqa: E402
 from clips.vorschlag import analyse_echt, formattitel  # noqa: E402
 
 PLAETZE = 5
+
+
+def _bildzeile(f: bild.BildBefund | None) -> str:
+    if f is None:
+        return "  Bild: nicht geprueft"
+    moment_text = "keiner" if f.moment is None else f.moment
+    return f"  Bild: sichtbar {'ja' if f.sichtbar else 'nein'}, {f.was_man_sieht}, moment {moment_text}"
 
 
 def bericht(zeilen: list[dict]) -> str:
@@ -38,6 +45,7 @@ def bericht(zeilen: list[dict]) -> str:
             f"  kontext_start {z['kontext_start']}, moment {z['moment']}, "
             f"reaktion_ende {z['reaktion_ende']}",
             f"  Grundfenster {z['start']} bis {z['ende']}",
+            *([_bildzeile(z["bild"])] if "bild" in z else []),
         ]))
     return "\n\n".join(teile) + "\n"
 
@@ -92,20 +100,28 @@ def main(argv: list[str]) -> int:
     ordner = Path(argv[1])
     ordner.mkdir(parents=True, exist_ok=True)
     ffmpeg = _ffmpeg_auf_pfad(ordner)
-    modelle = load_config(WURZEL / "streamers.yml").llm_modelle
+    cfg = load_config(WURZEL / "streamers.yml")
+    modelle, bildmodelle = cfg.llm_modelle, cfg.llm_bildmodelle
     clips = _clips_holen(Twitch(env["TWITCH_CLIENT_ID"], env["TWITCH_CLIENT_SECRET"]), ids)
 
     zeilen: list[dict] = []
     kandidaten: list[dict] = []
     for clip, clipname in clips:
         name = streamer or clipname
-        a = analyse_echt(clip, ordner)
+        a = analyse_echt(clip, ordner, mit_bildern=bool(bildmodelle))
         if a is None:
             print(f"Download fehlgeschlagen: {clip.id}", file=sys.stderr)
             continue
         roh = [{"id": clip.id, "titel": clip.title, "dauer": a["dauer"], "woerter": a["woerter"],
                 "spitzen": a["spitzen"], "streamer": name}]
         b = (moment.bewerten(roh, modelle, env["OPENROUTER_API_KEY"], name=name) or {}).get(clip.id)
+        befund = None
+        if b is not None:
+            # Derselbe Weg wie in der Produktion (clips.bild.verrechnen).
+            b, befund = bild.verrechnen(
+                {**roh[0], "worum": b.worum}, b, a.get("bilder"), bildmodelle,
+                env["OPENROUTER_API_KEY"],
+            )
         g = grundfenster(b, a["woerter"], a["dauer"]) if b is not None else None
         if b is None or g is None:
             print(f"Keine Bewertung: {clip.id}", file=sys.stderr)
@@ -114,6 +130,7 @@ def main(argv: list[str]) -> int:
             "id": clip.id, "titel": clip.title, "punkte": b.punkte, "verstaendlich": b.verstaendlich,
             "worum": b.worum, "kurztitel": b.kurztitel, "kontext_start": b.kontext_start,
             "moment": b.moment, "reaktion_ende": b.reaktion_ende, "start": g.start, "ende": g.ende,
+            "bild": befund,
         })
         kandidaten.append({
             "id": clip.id, "titel": clip.title, "views": clip.view_count,

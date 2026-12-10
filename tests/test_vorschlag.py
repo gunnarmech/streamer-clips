@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from clips import vorschlag
@@ -368,3 +369,49 @@ def test_lauf_hoechstens_pool_max_analysen():
     z, rufe = lauf([clip(i, 1000 - i) for i in range(60)], rufe=rufe)
     assert len(rufe.analysiert) == vorschlag.POOL_MAX
     assert z.rankings == {} and rufe.hinweise == []
+
+
+def _lauf_mit_bild(liste, bildpruefen, rufe=None):
+    rufe = rufe or Rufe()
+    cfg = Config(streamers=[Streamer("trymacs", "Trymacs", 1.0, 1)])
+    vorschlag.lauf(
+        cfg, FakeTwitch(liste), Zustand(), JETZT,
+        lambda c: {**rufe.analysieren(c), "bilder": [(0.5, b"x")]}, rufe.bewerten,
+        lambda i, e: rufe.gemeldet.append((i, e)), lambda t, x: rufe.hinweise.append((t, x)),
+        bildpruefen,
+    )
+    return rufe
+
+
+def test_bildpruefung_vor_auswahl_und_setzt_punkte():
+    aufrufe = []
+
+    def bildpruefen(eintrag, b, bilder):
+        aufrufe.append((eintrag, bilder))
+        # c0 ist laut Bild nicht zu sehen: Punkte runter, faellt unter die Schwelle
+        return replace(b, punkte=3, verstaendlich=False) if eintrag["id"] == "c0" else b
+
+    rufe = _lauf_mit_bild([clip(i, 100 + i) for i in range(7)], bildpruefen)
+    assert len(aufrufe) == 7 and aufrufe[0][1] == [(0.5, b"x")]
+    assert {"id", "titel", "dauer", "woerter", "worum"} <= set(aufrufe[0][0])
+    ids = [k["id"] for k in rufe.gemeldet[0][1]["plaetze"]]
+    assert "c0" not in ids and len(ids) == 5
+
+
+def test_bild_anwenden_nur_beste_nach_punkten_und_views(monkeypatch):
+    monkeypatch.setattr(vorschlag, "BILD_MAX", 2)
+    roh = {f"c{i}": (clip(i, 100 + i), {"dauer": 30.0, "woerter": []}) for i in range(4)}
+    punkte = {"c0": 9, "c1": 5, "c2": 9, "c3": 7}
+    bew = {
+        i: Bewertung(p, True, "w", "Kurz x", "rage", 2.0, 8.0, 12.0, "") for i, p in punkte.items()
+    }
+    gesehen = []
+
+    def bildpruefen(eintrag, b, bilder):
+        gesehen.append(eintrag["id"])
+        return replace(b, punkte=1)
+
+    ergebnis = vorschlag._bild_anwenden(bew, roh, bildpruefen)
+    assert gesehen == ["c2", "c0"]  # gleiche Punkte: mehr Views zuerst
+    assert ergebnis["c2"].punkte == ergebnis["c0"].punkte == 1
+    assert ergebnis["c3"].punkte == 7 and ergebnis["c1"].punkte == 5

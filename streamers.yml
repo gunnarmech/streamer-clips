@@ -20,6 +20,11 @@ llm_modelle:
   - nvidia/nemotron-3.5-super-vl:free
   - google/gemma-4-31b-it:free
   - google/gemma-4-26b-a4b-it:free
+# Modelle mit Bildeingabe fuer die Pruefung der Momente (Standbilder)
+llm_bildmodelle:
+  - meta/muse-ember-1.1:free
+  - nvidia/nemotron-3.5-super-vl:free
+  - google/gemma-4-31b-it:free
 streamers:
   - login: trymacs
     name: Trymacs

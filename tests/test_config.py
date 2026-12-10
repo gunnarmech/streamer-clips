@@ -30,3 +30,15 @@ def test_config_llm_modelle(tmp_path):
     assert load_config(p).llm_modelle == ["a/b:free", "c/d:free"]
     p.write_text("streamers: []\n", encoding="utf-8")
     assert load_config(p).llm_modelle == []
+
+
+def test_config_llm_bildmodelle(tmp_path):
+    p = tmp_path / "s.yml"
+    p.write_text("llm_bildmodelle:\n  - a/b:free\nstreamers: []\n", encoding="utf-8")
+    assert load_config(p).llm_bildmodelle == ["a/b:free"]
+    p.write_text("streamers: []\n", encoding="utf-8")
+    assert load_config(p).llm_bildmodelle == []
+
+
+def test_streamers_yml_hat_bildmodelle():
+    assert load_config("streamers.yml").llm_bildmodelle[0] == "meta/muse-ember-1.1:free"

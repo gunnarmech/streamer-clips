@@ -22,6 +22,7 @@ class Config:
     live_nachlauf_min: int = 120
     fenster_stunden: int = 6
     llm_modelle: list[str] = field(default_factory=list)
+    llm_bildmodelle: list[str] = field(default_factory=list)
 
 
 _PFLICHT = ("login", "name", "min_views_per_minute", "min_views")
@@ -52,4 +53,7 @@ def load_config(pfad: str | Path) -> Config:
         if k in roh
     }
     llm_modelle = [str(m) for m in (roh.get("llm_modelle") or [])]
-    return Config(streamers=streamers, llm_modelle=llm_modelle, **optionen)
+    llm_bildmodelle = [str(m) for m in (roh.get("llm_bildmodelle") or [])]
+    return Config(
+        streamers=streamers, llm_modelle=llm_modelle, llm_bildmodelle=llm_bildmodelle, **optionen
+    )

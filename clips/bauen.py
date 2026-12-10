@@ -5,7 +5,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from clips import erkennung, kern, layout as layout_modul, moment
+from clips import bild, erkennung, kern, layout as layout_modul, moment
 from clips.modell import Clip
 from clips.schnitt import rendern
 from clips.sprachmodell import ueberschrift as ueberschrift_modell, ueberschrift_rueckfall
@@ -75,9 +75,10 @@ def einzel_start(b: moment.Bewertung | None, woerter: list[Wort], dauer: float) 
 
 def _einzel_start_ermitteln(
     clip: Clip, quelle: Path, woerter: list[Wort], name: str,
-    modelle: list[str] | None, schluessel: str | None,
+    modelle: list[str] | None, schluessel: str | None, bildmodelle: list[str] | None = None,
 ) -> float:
-    """Momentbewertung fuer einen Clip; jeder Fehler heisst: kein Schnitt."""
+    """Momentbewertung fuer einen Clip, danach Bildpruefung (eigene Frist); jeder Fehler heisst:
+    kein Schnitt bzw. das Textergebnis bleibt."""
     if not schluessel or not modelle:
         return 0.0
     try:
@@ -92,12 +93,18 @@ def _einzel_start_ermitteln(
     except Exception as fehler:
         _melden("Momentbewertung fehlgeschlagen", fehler)
         return 0.0
-    return einzel_start((bewertungen or {}).get(clip.id), woerter, clip.duration)
+    b = (bewertungen or {}).get(clip.id)
+    if b is not None:
+        b, _ = bild.verrechnen(
+            eintrag, b, lambda: bild.standbilder(quelle, clip.duration), bildmodelle, schluessel
+        )
+    return einzel_start(b, woerter, clip.duration)
 
 
 def bauen(
     clip: Clip, ordner: Path, name: str | None = None,
     modelle: list[str] | None = None, schluessel: str | None = None,
+    bildmodelle: list[str] | None = None,
 ) -> Gebaut:
     ordner = Path(ordner)
     name = name or clip.broadcaster_login
@@ -116,7 +123,7 @@ def bauen(
     except Exception as fehler:
         _melden("Ueberschrift fehlgeschlagen", fehler)
         titelzeile = ueberschrift_rueckfall(clip.title)
-    start = _einzel_start_ermitteln(clip, quelle, woerter, name, modelle, schluessel)
+    start = _einzel_start_ermitteln(clip, quelle, woerter, name, modelle, schluessel, bildmodelle)
     ass = None
     # Untertitel bei y=1390: bei breit im unscharfen Rand unter dem Clipband (656 bis 1264),
     # in den Layouts im unteren Bildbereich ueber dem Inhalt.

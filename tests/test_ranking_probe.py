@@ -28,3 +28,21 @@ def test_optionen_trennt_name_von_ids():
 
 def test_probe_titel_wie_produktion():
     assert probe_titel("Trymacs") == "Top 5 Trymacs Momente"
+
+
+def test_bericht_bildzeile():
+    from clips.bild import BildBefund
+
+    zeile = {
+        "id": "ClipA", "titel": "Mew", "punkte": 3, "verstaendlich": False, "worum": "w",
+        "kurztitel": "k", "kontext_start": 1.0, "moment": 2.0, "reaktion_ende": 3.0,
+        "start": 1.0, "ende": 4.0,
+    }
+    text = bericht([
+        {**zeile, "bild": BildBefund(False, "Man sieht keine Karte", None)},
+        {**zeile, "id": "ClipB", "bild": BildBefund(True, "Karte wird gezogen", 10.5)},
+        {**zeile, "id": "ClipC", "bild": None},
+    ])
+    assert "Bild: sichtbar nein, Man sieht keine Karte, moment keiner" in text
+    assert "Bild: sichtbar ja, Karte wird gezogen, moment 10.5" in text
+    assert "Bild: nicht geprueft" in text

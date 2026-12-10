@@ -52,16 +52,17 @@ def _body_lesen(antwort, ende: float, uhr) -> bytes:
 
 
 def _anfrage_prompt(
-    modell: str, prompt: str, schluessel: str, http, timeout: float, uhr=time.monotonic
+    modell: str, inhalt: str | list, schluessel: str, http, timeout: float, uhr=time.monotonic
 ) -> dict | None:
-    """Eine Anfrage; timeout ist die harte Gesamtfrist (auch fuer den Verbindungsaufbau)."""
+    """Eine Anfrage; timeout ist die harte Gesamtfrist (auch fuer den Verbindungsaufbau).
+    inhalt ist ein Prompt-Text oder eine fertige content-Liste (Text und Bilder)."""
     ende = uhr() + timeout
     antwort = None
     try:
         antwort = http.post(
             URL,
             headers={"Authorization": f"Bearer {schluessel}"},
-            json={"model": modell, "messages": [{"role": "user", "content": prompt}]},
+            json={"model": modell, "messages": [{"role": "user", "content": inhalt}]},
             timeout=timeout,
             stream=True,
         )

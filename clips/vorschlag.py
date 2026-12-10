@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 from clips import bauen as bauen_modul
-from clips import erkennung, layout as layout_modul, moment, ntfy, sprachmodell, zustand
+from clips import bild, erkennung, layout as layout_modul, moment, ntfy, sprachmodell, zustand
 from clips.config import Config, load_config
 from clips.fenster import Grenzen, einpassen, grundfenster
 from clips.kern import lautheit, spitzen
@@ -28,6 +28,7 @@ UNTERGRENZE_JAHR = 2016
 PLAETZE = 5
 MAX_ERSATZ = 3
 STUFE = 10  # so viele neue Clips werden je Stufe analysiert und bewertet
+BILD_MAX = STUFE  # so viele der bewerteten Clips je Stufe werden per Bild geprueft (alle der Stufe)
 POOL_MAX = 40  # hoechstens so viele Analysen je Streamer und Lauf
 SCHWELLE = 7  # ab dieser Punktzahl kommt ein Clip in Frage
 SUCHE_MAX = 12  # unter so vielen Kandidaten werden Fuenferkombinationen gesucht
@@ -126,6 +127,26 @@ def meldung_vorschlag(eintrag: dict) -> tuple[str, str]:
     return f"Ranking-Vorschlag: {eintrag['titel']}", "5 Clips, tippen zum Anpassen und Rendern"
 
 
+def _bild_anwenden(
+    bewertungen: dict[str, Bewertung], roh: dict[str, tuple[Clip, dict]],
+    bildpruefen: Callable[[dict, Bewertung, object], Bewertung],
+) -> dict[str, Bewertung]:
+    """Prueft die besten BILD_MAX bewerteten Clips einzeln per Bild und verrechnet das Ergebnis.
+    Eine Stufe hat hoechstens STUFE Clips; die Auswahl nach Punkten greift erst, wenn BILD_MAX
+    kleiner als STUFE wird."""
+    ergebnis = dict(bewertungen)
+    beste = sorted(
+        (i for i in roh if i in bewertungen),
+        key=lambda i: (-bewertungen[i].punkte, -roh[i][0].view_count),
+    )[:BILD_MAX]
+    for clip_id in beste:
+        c, a = roh[clip_id]
+        eintrag = {"id": c.id, "titel": c.title, "dauer": a["dauer"], "woerter": a["woerter"],
+                   "worum": bewertungen[clip_id].worum}
+        ergebnis[clip_id] = bildpruefen(eintrag, bewertungen[clip_id], a.get("bilder"))
+    return ergebnis
+
+
 class _OhneModell(Exception):
     """Das Sprachmodell hat beim ersten Aufruf eines Streamers nichts geliefert."""
 
@@ -136,6 +157,7 @@ def lauf(
     bewerten: Callable[[list[dict]], dict[str, Bewertung] | None],
     melden: Callable[[str, dict], None],
     hinweis: Callable[[str, str], None],
+    bildpruefen: Callable[[dict, Bewertung, object], Bewertung] | None = None,
 ) -> Zustand:
     heute = tag(now)
 
@@ -180,8 +202,11 @@ def lauf(
                 if bewertungen is None and not bewertet:
                     raise _OhneModell
                 bewertet = True
+                if bildpruefen is not None:
+                    bewertungen = _bild_anwenden(bewertungen or {}, roh, bildpruefen)
                 for clip_id, (c, a) in roh.items():
                     b = (bewertungen or {}).get(clip_id)
+                    a.pop("bilder", None)
                     g = grundfenster(b, a["woerter"], a["dauer"]) if b is not None else None
                     if b is None or g is None:
                         continue
@@ -295,8 +320,10 @@ def lauf(
     return z
 
 
-def analyse_echt(clip: Clip, ordner: Path) -> dict | None:
-    """Laedt den Clip und liefert Dauer, Woerter, Lautheitsspitzen und Layout; loescht die Datei."""
+def analyse_echt(clip: Clip, ordner: Path, mit_bildern: bool = False) -> dict | None:
+    """Laedt den Clip und liefert Dauer, Woerter, Lautheitsspitzen und Layout; loescht die Datei.
+    Mit mit_bildern kommen die Standbilder dazu (Schluessel "bilder"; die Datei ist danach weg).
+    Schlaegt das Erzeugen fehl, fehlen sie, und die Bildpruefung entfaellt fuer diesen Clip."""
     try:
         pfad = bauen_modul.laden(clip, ordner)
     except bauen_modul.DownloadFehler:
@@ -306,7 +333,13 @@ def analyse_echt(clip: Clip, ordner: Path) -> dict | None:
         laut = lautheit(pfad)
         gruppen, breite, hoehe = erkennung.finden(pfad)
         lay = layout_modul.einordnen(gruppen, breite, hoehe)
-        return {
+        bilder = None
+        if mit_bildern:
+            try:
+                bilder = bild.standbilder(pfad, clip.duration)
+            except Exception as fehler:
+                print(f"Standbilder fehlgeschlagen: {clip.id}: {type(fehler).__name__}", file=sys.stderr)
+        analyse = {
             "dauer": clip.duration, "woerter": woerter,
             "spitzen": spitzen(laut, 0.0, clip.duration),
             "layout": {
@@ -315,6 +348,9 @@ def analyse_echt(clip: Clip, ordner: Path) -> dict | None:
                 "spannen": [[y0, y1] for y0, y1 in lay.spannen],
             },
         }
+        if bilder is not None:
+            analyse["bilder"] = bilder
+        return analyse
     finally:
         pfad.unlink(missing_ok=True)
 
@@ -339,15 +375,23 @@ def main() -> None:
 
     ordner = Path(env["ZUSTAND_DIR"])
     z = zustand.laden(ordner)
+    mit_bild = bool(cfg.llm_bildmodelle and schluessel)
+    if not mit_bild:
+        print("Bildpruefung entfaellt: keine Bildmodelle oder kein Schluessel", file=sys.stderr)
+
+    def bildpruefen(eintrag: dict, b: Bewertung, bilder) -> Bewertung:
+        return bild.verrechnen(eintrag, b, bilder, cfg.llm_bildmodelle, schluessel)[0]
+
     with tempfile.TemporaryDirectory(prefix="clips-") as tmp:
         try:
             lauf(
                 cfg, twitch, z, now,
-                lambda c: analyse_echt(c, Path(tmp)),
+                lambda c: analyse_echt(c, Path(tmp), mit_bild),
                 lambda clips: moment.bewerten(
                     clips, cfg.llm_modelle, schluessel, name=clips[0].get("streamer", "")
                 ),
                 melden, hinweis_senden(env),
+                bildpruefen if mit_bild else None,
             )
         finally:
             zustand.speichern(z, ordner)
