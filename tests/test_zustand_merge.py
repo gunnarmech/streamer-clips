@@ -156,3 +156,18 @@ def test_ranking_hoeherer_status_gewinnt():
         "d": ("vorgeschlagen", "fremd"), "nur_eigen": ("vorgeschlagen", "eigen"),
         "nur_fremd": ("fehler", "fremd"),
     }
+
+
+def test_verworfen_schlaegt_jeden_status_in_beide_richtungen():
+    def r(status, wer):
+        return {"status": status, "wer": wer}
+
+    aktiv = ("fertig", "rendern", "vorgeschlagen", "gemeldet", "hochgeladen", "verarbeitung")
+    for status in aktiv:
+        for eigen_status, fremd_status in (("verworfen", status), (status, "verworfen")):
+            z = zusammenfuehren(
+                Zustand(clips={"c": r(eigen_status, "eigen")}, rankings={"k": r(eigen_status, "eigen")}),
+                Zustand(clips={"c": r(fremd_status, "fremd")}, rankings={"k": r(fremd_status, "fremd")}),
+            )
+            assert z.clips["c"]["status"] == "verworfen", (eigen_status, fremd_status)
+            assert z.rankings["k"]["status"] == "verworfen", (eigen_status, fremd_status)

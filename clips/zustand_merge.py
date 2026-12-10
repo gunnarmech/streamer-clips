@@ -13,8 +13,9 @@ from clips import zustand
 from clips.zustand import Zustand
 
 # Je Clip gewinnt der weiteste Stand; bei Gleichstand der eigene Eintrag.
-RANG = {"hochgeladen": 4, "verarbeitung": 3, "gemeldet": 2, "fehler": 1}
-RANG_RANKING = {"fertig": 4, "rendern": 3, "vorgeschlagen": 2, "fehler": 1}
+# "verworfen" ist terminal und schlaegt jeden anderen Status (sonst hebt ein aelterer Stand es auf).
+RANG = {"verworfen": 9, "hochgeladen": 4, "verarbeitung": 3, "gemeldet": 2, "fehler": 1}
+RANG_RANKING = {"verworfen": 9, "fertig": 4, "rendern": 3, "vorgeschlagen": 2, "fehler": 1}
 IM_POSTFACH = ("hochgeladen", "verarbeitung")
 
 
