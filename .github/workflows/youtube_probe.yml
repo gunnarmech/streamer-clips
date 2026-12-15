@@ -1,6 +1,12 @@
 name: youtube_probe
 
 on:
+  push:
+    branches: [bestof-quelle]
+    paths:
+      - clips/youtube.py
+      - tools/youtube_probe.py
+      - .github/workflows/youtube_probe.yml
   workflow_dispatch:
     inputs:
       video_id:
@@ -23,4 +29,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pip install -r requirements.txt && pip install -U yt-dlp
       - name: Probe
-        run: python tools/youtube_probe.py "${{ inputs.video_id }}"
+        run: python tools/youtube_probe.py "${{ inputs.video_id || '8PO0IrU_hHI' }}"
