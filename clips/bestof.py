@@ -202,9 +202,11 @@ def auswaehlen_bestof(kandidaten: list[dict]) -> tuple[list[dict], list[dict]] |
     return None
 
 
-def analysieren(segment: dict, video_id: str, ordner: Path, repo: str, lauf=subprocess.run) -> dict | None:
+def analysieren(
+    segment: dict, video_id: str, ordner: Path, repo: str, lauf=subprocess.run, hochladen=None
+) -> dict | None:
     """Laedt den Abschnitt, laedt ihn als Release-Asset hoch, erkennt das Layout und laedt ein
-    Standbild aus der Mitte hoch. Bei YoutubeFehler None (das Segment entfaellt); Dateien sind danach weg."""
+    Standbild aus der Mitte hoch (hochladen(datei, repo) -> URL; Standard speicher.hochladen). Bei YoutubeFehler None (das Segment entfaellt); Dateien sind danach weg."""
     ordner = Path(ordner)
     ordner.mkdir(parents=True, exist_ok=True)
     video = ordner / f"bestof-{segment['id']}.mp4"
@@ -225,8 +227,9 @@ def analysieren(segment: dict, video_id: str, ordner: Path, repo: str, lauf=subp
                  capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode != 0 or not bild.exists():
             raise youtube.YoutubeFehler("Standbild fehlgeschlagen")
-        asset_url = speicher.hochladen(video, repo)
-        thumbnail_url = speicher.hochladen(bild, repo)
+        hoch = hochladen or speicher.hochladen
+        asset_url = hoch(video, repo)
+        thumbnail_url = hoch(bild, repo)
         return {
             "layout": {
                 "art": lay.art,

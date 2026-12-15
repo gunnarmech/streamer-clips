@@ -121,19 +121,20 @@ def _asset_laden(url: str, ziel: Path, http=None, limit: float = LADE_LIMIT) -> 
         ) from None
 
 
-def _platz_laden(k: dict, clip: Clip, ordner: Path) -> Path:
+def _platz_laden(k: dict, clip: Clip, ordner: Path, lader=None) -> Path:
     if k.get("quelle") != "youtube":
         return bauen_modul.laden(clip, ordner)
     if not k.get("asset_url"):
         raise bauen_modul.DownloadFehler(f"Best-of-Platz {k['id']} ohne asset_url")
     pfad = ordner / f"{k['id']}-roh.mp4"
-    _asset_laden(k["asset_url"], pfad)
+    (lader or _asset_laden)(k["asset_url"], pfad)
     return pfad
 
 
-def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path) -> list[Teil]:
+def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path, lader=None) -> list[Teil]:
     """Je Platz laden, die gespeicherten Fenster auf die Gesamtlaenge einpassen, Layout aufbauen.
-    Wirft AuswahlPasstNicht, wenn ein Eintrag die neuen Felder nicht hat oder nichts passt."""
+    Wirft AuswahlPasstNicht, wenn ein Eintrag die neuen Felder nicht hat oder nichts passt.
+    lader(url, ziel) ersetzt den HTTP-Download der Best-of-Assets (fuer die lokale Probe)."""
     ordner = Path(ordner)
     ordner.mkdir(parents=True, exist_ok=True)
     gewaehlt = _kandidaten(auswahl, ranking)
@@ -150,7 +151,7 @@ def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path) -> list[Teil]:
             duration=k["dauer"], video_id=None, vod_offset=None,
             thumbnail_url=k.get("thumbnail_url") or "",
         )
-        pfad = _platz_laden(k, clip, ordner)
+        pfad = _platz_laden(k, clip, ordner, lader)
         woerter = transkribieren(pfad) if einblenden() else []
         # Die Datei kann kuerzer sein als die Twitch-Dauer: Fenster nie ueber das echte Ende hinaus.
         echt = min(k["dauer"], dateidauer(pfad))

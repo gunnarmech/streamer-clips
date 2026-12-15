@@ -606,3 +606,18 @@ def test_fertig_markiert_segmente_verwendet(tmp_path):
     verw = {s["id"]: s["verwendet"] for s in z.bestof["v1"]["segmente"]}
     assert [verw[f"yt-v1-{i}000"] for i in range(1, 7)] == [True] * 5 + [False]
     assert z.bestof["v1"]["status"] == "verwendet"
+
+
+def test_bestof_platz_nutzt_eigenen_lader(tmp_path, monkeypatch):
+    """Die Probe reicht lokale Pfade ueber lader durch; der HTTP-Lader bleibt unberuehrt."""
+    _stub_laden(monkeypatch, 30.0)
+    monkeypatch.setattr(ranking, "_asset_laden", lambda *a, **k: (_ for _ in ()).throw(AssertionError("HTTP")))
+    geladen = []
+
+    def lader(url, ziel):
+        geladen.append(url)
+        Path(ziel).write_bytes(b"x")
+
+    teile = teile_bauen(_auswahl_bestof(), _bestof_ranking(), tmp_path, lader=lader)
+    assert sorted(geladen) == [f"https://x/yt-v1-{i}000.mp4" for i in range(1, 6)]
+    assert len(teile) == 5

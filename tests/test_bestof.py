@@ -225,3 +225,36 @@ def test_analysieren_youtubefehler_none(tmp_path, monkeypatch):
 
     monkeypatch.setattr(bestof.youtube, "abschnitt_laden", laden)
     assert bestof.analysieren(_seg(1, 0.5), "V", tmp_path, "o/r") is None
+
+
+def test_analysieren_eigene_hochladen_funktion(tmp_path, monkeypatch):
+    """Die Probe haelt Dateien lokal: eine eigene hochladen-Funktion ersetzt speicher.hochladen."""
+    def laden(vid, a, e, ziel, lauf=None):
+        Path(ziel).write_bytes(b"video")
+        return ziel
+
+    class _Lay:
+        art, gesichter, spannen = "vollbild", (), ()
+
+    monkeypatch.setattr(bestof.youtube, "abschnitt_laden", laden)
+    monkeypatch.setattr(bestof.youtube, "ffmpeg_pfad", lambda: "ffmpeg")
+    monkeypatch.setattr(bestof.erkennung, "finden", lambda p: ([], 1920, 1080))
+    monkeypatch.setattr(bestof.layout_modul, "einordnen", lambda g, b, h: _Lay())
+    monkeypatch.setattr(
+        speicher, "hochladen", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Upload"))
+    )
+
+    def lauf(cmd, **kw):
+        Path(cmd[-1]).write_bytes(b"jpg")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    aufrufe = []
+
+    def eigene(pfad, repo):
+        aufrufe.append((pfad.name, repo))
+        return f"lokal/{pfad.name}"
+
+    a = bestof.analysieren(_seg(1, 0.5), "V", tmp_path, "o/r", lauf=lauf, hochladen=eigene)
+    assert a["asset_url"] == "lokal/bestof-yt-V-1.mp4"
+    assert a["thumbnail_url"] == "lokal/bestof-yt-V-1.jpg"
+    assert aufrufe == [("bestof-yt-V-1.mp4", "o/r"), ("bestof-yt-V-1.jpg", "o/r")]
