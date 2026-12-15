@@ -21,6 +21,11 @@ PROFILE = [
     "daily.trymacs", "revived_gaming_clips", "clipchaos77",
 ]
 JE_PROFIL = 40
+EINZEL = [
+    "https://www.tiktok.com/@daily.trymacs/video/7704480574374792480",
+    "https://www.tiktok.com/@trymacs/video/7674183204194045217",
+    "https://www.tiktok.com/@trymacs/video/7662705036597775649",
+]
 TIKTOKS_PRUEFEN = 6
 TWITCH_JE_FENSTER = 40
 AUS = Path("ergebnis")
@@ -37,9 +42,11 @@ def profil_videos(name: str) -> tuple[list[dict], str]:
     if r.returncode != 0 and not r.stdout.strip():
         return [], r.stderr.strip()[-300:]
     try:
-        daten = json.loads(r.stdout)
+        daten = json.loads(r.stdout or "null")
     except ValueError:
-        return [], "kein JSON: " + r.stderr.strip()[-200:]
+        daten = None
+    if not isinstance(daten, dict):
+        return [], "leer: " + r.stderr.strip()[-300:]
     videos = []
     for e in daten.get("entries") or []:
         if not e:
@@ -78,6 +85,21 @@ def main() -> None:
         if f:
             fehler[p] = f
         zeilen.append(f"- @{p}: {len(v)} Videos" + (f" (Fehler: {f[:150]})" if f else ""))
+    # Direkt-Links als Gegenprobe, falls Profilseiten blockiert sind.
+    for url in EINZEL:
+        r = ytdlp("-J", "--skip-download", "--no-warnings", url)
+        try:
+            e = json.loads(r.stdout or "null")
+        except ValueError:
+            e = None
+        if isinstance(e, dict):
+            alle.append({"profil": e.get("uploader") or "?", "url": url,
+                         "titel": (e.get("title") or "")[:120], "views": e.get("view_count") or 0,
+                         "likes": e.get("like_count") or 0, "dauer": e.get("duration") or 0,
+                         "datum": e.get("timestamp")})
+            zeilen.append(f"- Einzellink ok: {url}")
+        else:
+            zeilen.append(f"- Einzellink FEHLER {url}: {r.stderr.strip()[-200:]}")
     alle.sort(key=lambda x: x["views"], reverse=True)
 
     zeilen += ["", "## Top 20 nach Views", "", "| Views | Dauer | Datum | Profil | Titel |", "|---|---|---|---|---|"]
