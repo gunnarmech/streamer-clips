@@ -111,5 +111,265 @@
     "status": "fertig",
     "teil": 1,
     "titel": "Top 5 Trymacs Momente"
+  },
+  "trymacs-2026-12-15": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1446533.mp4",
+        "dauer": 12.25,
+        "ende": 12.2,
+        "heat": 0.2301,
+        "id": "yt-vdiCpcDwUfo-1446533",
+        "kategorie": null,
+        "kontext_start": 0.3,
+        "kurztitel": "Mein eigenes Game",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1062,
+              458,
+              107,
+              134
+            ]
+          ],
+          "spannen": [
+            [
+              341,
+              598
+            ]
+          ]
+        },
+        "moment": 5.0,
+        "offset": 1446.53,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 11.0,
+        "start": 0.3,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1446533.jpg",
+        "titel": "Best of Trymacs | 2020 | Lost Moments ab 24:06",
+        "video": "vdiCpcDwUfo",
+        "views": 230,
+        "worum": "Trymacs spricht über ein Snake-Spiel und reagiert überrascht."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1051100.mp4",
+        "dauer": 21.03,
+        "ende": 21.03,
+        "heat": 0.2052,
+        "id": "yt-vdiCpcDwUfo-1051100",
+        "kategorie": "lost",
+        "kontext_start": 0.2,
+        "kurztitel": "Herz nicht gebracht",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              490,
+              113,
+              336,
+              454
+            ]
+          ],
+          "spannen": [
+            [
+              64,
+              647
+            ]
+          ]
+        },
+        "moment": 18.1,
+        "offset": 1051.1,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 21.0,
+        "start": 0.2,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1051100.jpg",
+        "titel": "Best of Trymacs | 2020 | Lost Moments ab 17:31",
+        "video": "vdiCpcDwUfo",
+        "views": 205,
+        "worum": "Trymacs bringt etwas nicht über das Herz und entschuldigt sich danach."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1859883.mp4",
+        "dauer": 13.47,
+        "ende": 13.47,
+        "heat": 0.204,
+        "id": "yt-vdiCpcDwUfo-1859883",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Moment",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 13.47,
+        "offset": 1859.88,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 13.47,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1859883.jpg",
+        "titel": "Best of Trymacs | 2020 | Lost Moments ab 30:59",
+        "video": "vdiCpcDwUfo",
+        "views": 204,
+        "worum": ""
+      }
+    ],
+    "erstellt": "2026-12-15T16:27:42.367953+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 61.5,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1477300.mp4",
+        "dauer": 24.77,
+        "ende": 24.77,
+        "heat": 0.2548,
+        "id": "yt-vdiCpcDwUfo-1477300",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Moment",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 24.77,
+        "offset": 1477.3,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 24.77,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1477300.jpg",
+        "titel": "Best of Trymacs | 2020 | Lost Moments ab 24:37",
+        "video": "vdiCpcDwUfo",
+        "views": 255,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1873350.mp4",
+        "dauer": 13.53,
+        "ende": 13.53,
+        "heat": 0.2781,
+        "id": "yt-vdiCpcDwUfo-1873350",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Unvermittelte Frage",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 11.8,
+        "offset": 1873.35,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 13.5,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1873350.jpg",
+        "titel": "Best of Trymacs | 2020 | Lost Moments ab 31:13",
+        "video": "vdiCpcDwUfo",
+        "views": 278,
+        "worum": "Trymacs fragt mitten im Spiel unvermittelt nach einer Flanke."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1737550.mp4",
+        "dauer": 27.68,
+        "ende": 25.0,
+        "heat": 0.4735,
+        "id": "yt-vdiCpcDwUfo-1737550",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Moment",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 25.0,
+        "offset": 1737.55,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 25.0,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1737550.jpg",
+        "titel": "Best of Trymacs | 2020 | Lost Moments ab 28:57",
+        "video": "vdiCpcDwUfo",
+        "views": 474,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1467567.mp4",
+        "dauer": 9.73,
+        "ende": 9.73,
+        "heat": 0.8744,
+        "id": "yt-vdiCpcDwUfo-1467567",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Rätselhafter Ausspruch",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 8.4,
+        "offset": 1467.57,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 9.7,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1467567.jpg",
+        "titel": "Best of Trymacs | 2020 | Lost Moments ab 24:27",
+        "video": "vdiCpcDwUfo",
+        "views": 874,
+        "worum": "Trymacs sagt am Ende des Clips einen einzigen rätselhaften Satz über Brauma."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1502067.mp4",
+        "dauer": 15.71,
+        "ende": 15.56,
+        "heat": 0.8747,
+        "id": "yt-vdiCpcDwUfo-1502067",
+        "kategorie": "lost",
+        "kontext_start": 1.0,
+        "kurztitel": "Kaputtes Deutsch",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              558,
+              214,
+              246,
+              318
+            ]
+          ],
+          "spannen": [
+            [
+              163,
+              535
+            ]
+          ]
+        },
+        "moment": 11.1,
+        "offset": 1502.07,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 14.5,
+        "start": 1.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/clips/bestof-yt-vdiCpcDwUfo-1502067.jpg",
+        "titel": "Best of Trymacs | 2020 | Lost Moments ab 25:02",
+        "video": "vdiCpcDwUfo",
+        "views": 875,
+        "worum": "Trymacs spricht wirre, unzusammenhängende Sätze über Gaming und Geld."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs: Die verlorenen Momente 2020!",
+    "video": "vdiCpcDwUfo"
   }
 }
