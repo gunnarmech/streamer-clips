@@ -495,3 +495,114 @@ def test_verworfenes_ranking_wird_abgewiesen(tmp_path):
     assert z.rankings["r1"]["status"] == "verworfen"
     assert json.dumps(z.rankings["r1"], sort_keys=True) == vorher
     assert "r-r1" not in z.clips
+
+
+def _bestof_ranking():
+    r = ranking_dict()
+    r["plaetze"] = [
+        kandidat(i, id=f"yt-v1-{i}000", quelle="youtube", video="v1", offset=float(i), heat=0.5,
+                 asset_url=f"https://x/yt-v1-{i}000.mp4", dauer=30.0, start=2.0, ende=16.0)
+        for i in range(1, 6)
+    ]
+    r["ersatz"] = []
+    return r
+
+
+def _auswahl_bestof():
+    return [{"clip": f"yt-v1-{i}000", "kurztitel": f"Neu {i}"} for i in (5, 4, 3, 2, 1)]
+
+
+def test_bestof_platz_laedt_asset(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch, 30.0)
+    geladen = []
+
+    def fake(url, ziel, *a, **k):
+        geladen.append(url)
+        Path(ziel).write_bytes(b"x")
+
+    monkeypatch.setattr(ranking, "_asset_laden", fake)
+    monkeypatch.setattr(bauen_modul, "laden", lambda *a: (_ for _ in ()).throw(AssertionError("Twitch")))
+    teile = teile_bauen(_auswahl_bestof(), _bestof_ranking(), tmp_path)
+    assert sorted(geladen) == [f"https://x/yt-v1-{i}000.mp4" for i in range(1, 6)]
+    assert [(t.start, t.ende) for t in teile] == [(2.0, 16.0)] * 5
+
+
+def test_twitch_unveraendert(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch, 30.0)
+    monkeypatch.setattr(ranking, "_asset_laden", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Asset")))
+    r = ranking_dict()
+    r["plaetze"] = [kandidat(i, dauer=30.0, start=2.0, ende=16.0) for i in range(1, 6)]
+    assert len(teile_bauen(_auswahl_alle(), r, tmp_path)) == 5
+
+
+class _Antwort:
+    def __init__(self, code=200, bloecke=(b"ab",), fehler=None):
+        self.status_code, self.bloecke, self.fehler = code, bloecke, fehler
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def iter_content(self, chunk_size):
+        for b in self.bloecke:
+            yield b
+        if self.fehler:
+            raise self.fehler
+
+
+class _Http:
+    def __init__(self, antwort=None, fehler=None):
+        self.antwort, self.fehler, self.aufruf = antwort, fehler, None
+
+    def get(self, url, **kw):
+        self.aufruf = (url, kw)
+        if self.fehler:
+            raise self.fehler
+        return self.antwort
+
+
+def test_asset_laden_schreibt_datei(tmp_path):
+    http = _Http(_Antwort())
+    ranking._asset_laden("https://x/a.mp4", tmp_path / "a.mp4", http)
+    assert (tmp_path / "a.mp4").read_bytes() == b"ab"
+    assert http.aufruf[1]["timeout"] == 60 and http.aufruf[1]["stream"] is True
+
+
+@pytest.mark.parametrize("http", [
+    _Http(_Antwort(code=404)),
+    _Http(fehler=OSError("Authorization: Bearer geheim")),
+    _Http(_Antwort(bloecke=(b"ab",), fehler=OSError("abgebrochen geheim"))),
+])
+def test_youtube_fehler_wird_downloadfehler(tmp_path, http):
+    ziel = tmp_path / "a.mp4"
+    with pytest.raises(bauen_modul.DownloadFehler) as e:
+        ranking._asset_laden("https://x/a.mp4?token=geheim", ziel, http)
+    assert "geheim" not in str(e.value)
+    assert not ziel.exists()
+
+
+def test_ladefehler_im_lauf_status_fehler_und_hinweis(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch, 30.0)
+    monkeypatch.setattr(ranking, "_asset_laden", lambda *a, **k: (_ for _ in ()).throw(
+        bauen_modul.DownloadFehler("Asset-Download fehlgeschlagen: HTTP 404")))
+    z = Zustand(rankings={"r1": _bestof_ranking()})
+    sp = Spuren()
+    lauf("r1", _auswahl_bestof(), z, JETZT, lambda a, r: teile_bauen(a, r, tmp_path), sp.rendern,
+         sp.hochladen, sp.melden, sp.hinweis, tmp_path)
+    assert z.rankings["r1"]["status"] == "vorgeschlagen"
+    assert sp.hinweise and "DownloadFehler" in sp.hinweise[0][1]
+    assert sp.render_aufrufe == 0 and list(tmp_path.glob("*.mp4")) == []
+
+
+def test_fertig_markiert_segmente_verwendet(tmp_path):
+    z = Zustand(rankings={"r1": _bestof_ranking()}, bestof={"v1": {
+        "status": "vorgeschlagen",
+        "segmente": [{"id": f"yt-v1-{i}000", "verwendet": False} for i in range(1, 7)],
+    }})
+    Spuren().lauf(z, tmp_path, _auswahl_bestof())
+    assert z.rankings["r1"]["status"] == "fertig"
+    verw = {s["id"]: s["verwendet"] for s in z.bestof["v1"]["segmente"]}
+    assert [verw[f"yt-v1-{i}000"] for i in range(1, 7)] == [True] * 5 + [False]
+    assert z.bestof["v1"]["status"] == "verwendet"

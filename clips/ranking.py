@@ -6,9 +6,12 @@ import re
 import signal
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
+
+import requests
 
 from clips import bauen as bauen_modul
 from clips import layout as layout_modul
@@ -90,6 +93,44 @@ def _layout(k: dict) -> layout_modul.Layout:
     )
 
 
+LADE_LIMIT = 60.0
+
+
+def _asset_laden(url: str, ziel: Path, http=None, limit: float = LADE_LIMIT) -> None:
+    """Laedt ein Best-of-Segment (Release-Asset) in eine Datei. Jeder Fehler wird zu DownloadFehler,
+    eine halbe Datei bleibt nie liegen. Die Meldung nennt weder URL-Parameter noch Header."""
+    http = http or requests
+    ziel = Path(ziel)
+    ende = time.monotonic() + limit
+    try:
+        with http.get(url, stream=True, timeout=limit) as antwort:
+            if antwort.status_code != 200:
+                raise bauen_modul.DownloadFehler(f"Asset-Download fehlgeschlagen: HTTP {antwort.status_code}")
+            with open(ziel, "wb") as datei:
+                for block in antwort.iter_content(chunk_size=1 << 20):
+                    if time.monotonic() > ende:
+                        raise bauen_modul.DownloadFehler("Asset-Download fehlgeschlagen: Zeitlimit")
+                    datei.write(block)
+    except bauen_modul.DownloadFehler:
+        ziel.unlink(missing_ok=True)
+        raise
+    except Exception as fehler:
+        ziel.unlink(missing_ok=True)
+        raise bauen_modul.DownloadFehler(
+            f"Asset-Download fehlgeschlagen: {type(fehler).__name__}"
+        ) from None
+
+
+def _platz_laden(k: dict, clip: Clip, ordner: Path) -> Path:
+    if k.get("quelle") != "youtube":
+        return bauen_modul.laden(clip, ordner)
+    if not k.get("asset_url"):
+        raise bauen_modul.DownloadFehler(f"Best-of-Platz {k['id']} ohne asset_url")
+    pfad = ordner / f"{k['id']}-roh.mp4"
+    _asset_laden(k["asset_url"], pfad)
+    return pfad
+
+
 def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path) -> list[Teil]:
     """Je Platz laden, die gespeicherten Fenster auf die Gesamtlaenge einpassen, Layout aufbauen.
     Wirft AuswahlPasstNicht, wenn ein Eintrag die neuen Felder nicht hat oder nichts passt."""
@@ -109,7 +150,7 @@ def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path) -> list[Teil]:
             duration=k["dauer"], video_id=None, vod_offset=None,
             thumbnail_url=k.get("thumbnail_url") or "",
         )
-        pfad = bauen_modul.laden(clip, ordner)
+        pfad = _platz_laden(k, clip, ordner)
         woerter = transkribieren(pfad) if einblenden() else []
         # Die Datei kann kuerzer sein als die Twitch-Dauer: Fenster nie ueber das echte Ende hinaus.
         echt = min(k["dauer"], dateidauer(pfad))
@@ -138,6 +179,20 @@ def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path) -> list[Teil]:
             woerter=woerter,
         ))
     return teile
+
+
+def _bestof_verbrauchen(z: Zustand, plaetze: list[dict]) -> None:
+    """Best-of-Plaetze: Segment und Video im Index als verwendet markieren."""
+    for k in plaetze:
+        if k.get("quelle") != "youtube":
+            continue
+        eintrag = z.bestof.get(k.get("video"))
+        if not eintrag:
+            continue
+        for seg in eintrag.get("segmente", []):
+            if seg.get("id") == k["id"]:
+                seg["verwendet"] = True
+        eintrag["status"] = "verwendet"
 
 
 def lauf(
@@ -244,6 +299,7 @@ def lauf(
         "asset_url": url,
     }
     r["status"] = "fertig"
+    _bestof_verbrauchen(z, neue_plaetze)
     try:
         melden(f"Ranking fertig: {r['titel']}", f"{dauer:.0f} s, {PLAETZE} Clips")
     except Exception as fehler:
