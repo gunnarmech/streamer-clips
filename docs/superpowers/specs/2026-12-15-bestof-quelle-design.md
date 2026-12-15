@@ -137,6 +137,27 @@ Quelle: in Momente zerlegen, die stärksten wählen, als eigene Top 5 schneiden.
   - Claude sichtet einen Kontaktbogen je Platz, bevor Gunnar das Video bekommt;
   - Gunnar beurteilt, ob die 5 Momente witzig sind und sauber geschnitten.
 
+## Entscheidungen nach dem Builder Check (alle Entscheidung Claude)
+
+1. **Kürzen:** Für die besten Segmente eines Videos (nach Heatmap, bis 10) läuft
+   `moment.bewerten` wie bei Twitch. Es setzt `kontext_start`, `moment` und `reaktion_ende`
+   relativ zum Segment, damit `einpassen` beim Kürzen die Pointe behält. `MAX_TEIL_S` bleibt 25.
+   Ist ein Segment länger, kürzt das Bewertungsfenster es. Die Schwelle `SCHWELLE = 7` gilt für
+   Best-of **nicht**, denn die Auswahl hat schon ein Mensch getroffen. Die Punkte entscheiden nur
+   bei Gleichstand der Heatmap. Gibt es keine Bewertung (Modellausfall), wird nur am Segmentrand
+   hinten gekürzt, auf höchstens 25 s.
+2. **Sichtung durch Claude:** gilt für den Probelauf zur Abnahme und für jeden Lauf, den Claude
+   von Hand anstößt. Der automatische Tageslauf meldet wie bisher direkt. Gebaut wird ein
+   Werkzeug, das zu einem fertigen Ranking einen Kontaktbogen erzeugt (Standbilder je Platz),
+   aber kein neuer Halt im Ablauf.
+3. **Doppelte Momente über Videos hinweg:** Lost Moments hat Monats- und Jahres-Best-ofs mit
+   gleichen Momenten. Ein Segment gilt als schon verwendet, wenn sein Transkript mit einem
+   verwendeten Segment aus irgendeinem Quellvideo 6 oder mehr Wörter am Stück gemeinsam hat.
+   Das ist dieselbe Methode wie im Test (`SequenceMatcher`, `bestof_test.abgleich`). Segmente
+   mit weniger als 6 Wörtern prüft diese Regel nicht. Sie gelten nur über ihre ID als verwendet.
+4. **`ranking_quelle: beide`:** Die Quellen wechseln sich täglich ab. Die Ranking-ID bleibt
+   `login-datum`, und das Schema im Zustand ändert sich nicht.
+
 ## Dem Builder überlassen
 
 - Welche Funktionen aus `bestof_test.py` übernommen werden, und die Modulgrenzen.
