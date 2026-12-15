@@ -35,6 +35,7 @@ SUCHE_MAX = 12  # unter so vielen Kandidaten werden Fuenferkombinationen gesucht
 GESPEICHERT = (
     "id", "titel", "views", "thumbnail_url", "dauer", "kurztitel", "kategorie",
     "punkte", "worum", "kontext_start", "moment", "reaktion_ende", "start", "ende", "layout",
+    "quelle", "video", "offset", "heat", "asset_url",
 )
 
 _TITEL = {

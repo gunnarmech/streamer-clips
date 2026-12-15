@@ -141,3 +141,30 @@ def ueberschrift(
             if gueltig:
                 return gueltig
     return ueberschrift_rueckfall(titel)
+
+
+BESTOF_TITEL_MAX = 60
+
+
+def bestof_titel(
+    videotitel: str, name: str, modelle: list[str], schluessel: str | None, session=None
+) -> str | None:
+    """Rankingtitel "Top 5 {name} ..." (hoechstens 60 Zeichen) aus dem Videotitel; sonst None."""
+    if not schluessel:
+        return None
+    http = session or requests
+    prompt = (
+        f"Schreibe den Titel eines TikTok-Rankings mit den besten Momenten von {name}. "
+        f'Er beginnt mit "Top 5 {name}", hat höchstens {BESTOF_TITEL_MAX} Zeichen und ist '
+        "konkret und neugierig machend.\n\n"
+        'Antworte nur mit JSON in der Form {"titel": "<text>"}, ohne weiteren Text.\n\n'
+        f"Titel des Quellvideos: {videotitel}\n"
+    )
+    for modell in modelle:
+        roh = _anfrage_prompt(modell, prompt, schluessel, http, EINZEL_ZEITLIMIT_S)
+        wert = roh.get("titel") if roh else None
+        if isinstance(wert, str):
+            sauber = " ".join(wert.split())
+            if sauber.startswith("Top 5 ") and len(sauber) <= BESTOF_TITEL_MAX:
+                return sauber
+    return None

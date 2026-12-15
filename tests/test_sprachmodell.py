@@ -178,3 +178,25 @@ def test_anfrage_antwort_innerhalb_der_frist_wird_gelesen():
     antwort = _LahmeAntwort(uhr, [(1.0, b"  "), (1.0, inhalt[:10]), (1.0, inhalt[10:])])
     assert _anfrage_prompt("m", "p", GEHEIM, _LahmeSitzung(antwort), 20.0, uhr=uhr) == {"x": 1}
     assert antwort.geschlossen
+
+
+def _bt(modell_antwort, schluessel="k"):
+    import responses as r
+    from clips.sprachmodell import bestof_titel
+    with r.RequestsMock() as m:
+        m.add(r.POST, URL, json=_antwort(modell_antwort))
+        return bestof_titel("Best of Trymacs", "Trymacs", ["m1"], schluessel)
+
+
+def test_bestof_titel_gueltig():
+    assert _bt(json.dumps({"titel": "Top 5 Trymacs Ausraster"})) == "Top 5 Trymacs Ausraster"
+
+
+def test_bestof_titel_ungueltig_none():
+    assert _bt(json.dumps({"titel": "Die besten Momente"})) is None
+    assert _bt(json.dumps({"titel": "Top 5 Trymacs " + "x" * 60})) is None
+
+
+def test_bestof_titel_ohne_schluessel_none():
+    from clips.sprachmodell import bestof_titel
+    assert bestof_titel("t", "Trymacs", ["m1"], None) is None

@@ -1,13 +1,24 @@
 """Best-of-Quelle: ein YouTube-Best-of an harten Schnitten in Momente zerlegen."""
 
+import difflib
 import os
 import re
 import subprocess
+from itertools import combinations
 from datetime import datetime
 from pathlib import Path
 
-from clips import untertitel, youtube
+from clips import erkennung, speicher, untertitel, youtube
+from clips import layout as layout_modul
+from clips.fenster import Grenzen, einpassen, grundfenster
+from clips.moment import Bewertung
 from clips.untertitel import Wort
+
+DOPPELT_WOERTER = 6  # so viele Woerter am Stueck gelten als dasselbe Segment
+SUCHE_MAX = 12  # unter so vielen Kandidaten werden Fuenferkombinationen gesucht
+PLAETZE = 5
+MAX_ERSATZ = 3
+RUECKFALL_MAX_S = 25.0  # ohne Bewertung wird hinten auf so viele Sekunden gekuerzt
 
 
 def schnitte(pfad: Path, schwelle: float = 0.4, lauf=subprocess.run) -> list[float]:
@@ -76,3 +87,157 @@ def zerlegen(video_id: str, login: str, ordner: Path, jetzt: datetime) -> dict:
         "segmente": segmente(cuts, meta["dauer"], woerter, meta["heatmap"], video_id),
         "erstellt": jetzt.isoformat(),
     }
+
+
+def woerter_aus_index(roh: list[list]) -> list[Wort]:
+    """Index-Woerter [text, start_rel, ende_rel] als untertitel.Wort (der Index bleibt JSON)."""
+    return [Wort(str(t), float(a), float(b)) for t, a, b in roh]
+
+
+def _normal(text: str) -> list[str]:
+    return [w for w in (re.sub(r"[^\w]", "", x.lower()) for x in text.split()) if w]
+
+
+def verwendete_texte(index: dict) -> list[list[str]]:
+    """Normalisierte Woerter aller als verwendet markierten Segmente des Index."""
+    return [
+        _normal(seg.get("text", ""))
+        for eintrag in index.values()
+        for seg in eintrag.get("segmente", [])
+        if seg.get("verwendet")
+    ]
+
+
+def doppelt(segment: dict, verwendet: list[list[str]], belegt: set[str]) -> bool:
+    """Verwendet, wenn die ID belegt ist oder 6+ Woerter am Stueck mit einem verwendeten Text uebereinstimmen."""
+    if segment["id"] in belegt:
+        return True
+    eigene = _normal(segment.get("text", ""))
+    if len(eigene) < DOPPELT_WOERTER:
+        return False
+    for andere in verwendet:
+        m = difflib.SequenceMatcher(None, eigene, andere, autojunk=False).find_longest_match(
+            0, len(eigene), 0, len(andere)
+        )
+        if m.size >= DOPPELT_WOERTER:
+            return True
+    return False
+
+
+def _zeit(sekunden: float) -> str:
+    s = int(sekunden)
+    return f"{s // 60:02d}:{s % 60:02d}"
+
+
+def _grenzen(segment: dict, dauer: float, b: Bewertung | None) -> tuple[Grenzen, Bewertung | None]:
+    if b is not None:
+        g = grundfenster(b, woerter_aus_index(segment.get("woerter", [])), dauer)
+        if g is not None:
+            return g, b
+    ende = min(dauer, RUECKFALL_MAX_S)
+    return Grenzen(0.0, ende, 0.0, ende, dauer), None
+
+
+def kandidaten(
+    eintrag: dict, video_id: str, bewertungen: dict[str, Bewertung] | None, analysen: dict[str, dict]
+) -> list[dict]:
+    """Je Segment mit Analyse ein Kandidat; ohne (brauchbare) Bewertung mit Rueckfallgrenzen."""
+    ergebnis = []
+    for seg in eintrag["segmente"]:
+        a = analysen.get(seg["id"])
+        if a is None:
+            continue
+        dauer = round(seg["ende"] - seg["start"], 2)
+        b = (bewertungen or {}).get(seg["id"])
+        g, b = _grenzen(seg, dauer, b)
+        heat = seg.get("heat")
+        ergebnis.append({
+            "id": seg["id"],
+            "titel": f"{eintrag['titel']} ab {_zeit(seg['start'])}",
+            "views": round((heat or 0) * 1000),
+            "thumbnail_url": a["thumbnail_url"],
+            "asset_url": a.get("asset_url"),
+            "dauer": dauer,
+            "kurztitel": b.kurztitel if b else "Moment",
+            "kategorie": b.kategorie if b else None,
+            "punkte": b.punkte if b else 0,
+            "worum": b.worum if b else "",
+            "kontext_start": g.kontext_start,
+            "moment": b.moment if b else g.reaktion_ende,
+            "reaktion_ende": g.reaktion_ende,
+            "start": g.start,
+            "ende": g.ende,
+            "layout": a["layout"],
+            "quelle": "youtube",
+            "video": video_id,
+            "offset": seg["start"],
+            "heat": heat,
+        })
+    return ergebnis
+
+
+def _rang(k: dict) -> tuple:
+    return (-(k.get("heat") or 0), -k["punkte"])
+
+
+def auswaehlen_bestof(kandidaten: list[dict]) -> tuple[list[dict], list[dict]] | None:
+    """Fuenf passende Segmente plus Ersatz; Plaetze aufsteigend (Index 0 ist Platz 5). Keine Punkteschwelle."""
+    pool = sorted(kandidaten, key=_rang)
+    if len(pool) < PLAETZE:
+        return None
+    suche = pool[:SUCHE_MAX]
+    for kombi in sorted(
+        combinations(range(len(suche)), PLAETZE),
+        key=lambda c: (tuple(map(sum, zip(*(_rang(suche[i]) for i in c)))), c),
+    ):
+        grenzen = [
+            Grenzen(k["start"], k["ende"], k["kontext_start"], k["reaktion_ende"], k["dauer"])
+            for k in (suche[i] for i in kombi)
+        ]
+        if einpassen(grenzen) is None:
+            continue
+        plaetze = sorted((suche[i] for i in kombi), key=_rang, reverse=True)
+        ersatz = [k for i, k in enumerate(pool) if i not in kombi][:MAX_ERSATZ]
+        return plaetze, ersatz
+    return None
+
+
+def analysieren(segment: dict, video_id: str, ordner: Path, repo: str, lauf=subprocess.run) -> dict | None:
+    """Laedt den Abschnitt, laedt ihn als Release-Asset hoch, erkennt das Layout und laedt ein
+    Standbild aus der Mitte hoch. Bei YoutubeFehler None (das Segment entfaellt); Dateien sind danach weg."""
+    ordner = Path(ordner)
+    ordner.mkdir(parents=True, exist_ok=True)
+    video = ordner / f"bestof-{segment['id']}.mp4"
+    bild = ordner / f"bestof-{segment['id']}.jpg"
+    try:
+        try:
+            youtube.abschnitt_laden(video_id, segment["start"], segment["ende"], video)
+            ffmpeg = youtube.ffmpeg_pfad()
+            if not ffmpeg:
+                raise youtube.YoutubeFehler("ffmpeg nicht gefunden")
+        except youtube.YoutubeFehler:
+            return None
+        gruppen, breite, hoehe = erkennung.finden(video)
+        lay = layout_modul.einordnen(gruppen, breite, hoehe)
+        mitte = (segment["ende"] - segment["start"]) / 2
+        r = lauf([ffmpeg, "-v", "error", "-y", "-ss", f"{mitte:.2f}", "-i", str(video),
+                  "-frames:v", "1", "-q:v", "4", str(bild)],
+                 capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode != 0 or not bild.exists():
+            raise youtube.YoutubeFehler("Standbild fehlgeschlagen")
+        asset_url = speicher.hochladen(video, repo)
+        thumbnail_url = speicher.hochladen(bild, repo)
+        return {
+            "layout": {
+                "art": lay.art,
+                "gesichter": [[b.x, b.y, b.w, b.h] for b in lay.gesichter],
+                "spannen": [[y0, y1] for y0, y1 in lay.spannen],
+            },
+            "thumbnail_url": thumbnail_url,
+            "asset_url": asset_url,
+        }
+    except youtube.YoutubeFehler:
+        return None
+    finally:
+        video.unlink(missing_ok=True)
+        bild.unlink(missing_ok=True)
