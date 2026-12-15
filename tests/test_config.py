@@ -42,3 +42,34 @@ def test_config_llm_bildmodelle(tmp_path):
 
 def test_streamers_yml_hat_bildmodelle():
     assert load_config("streamers.yml").llm_bildmodelle[0] == "meta/muse-ember-1.1:free"
+
+
+def test_config_ranking_quelle_ungueltig_fehler(tmp_path):
+    p = tmp_path / "s.yml"
+    p.write_text("ranking_quelle: youtube\nstreamers: []\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="ranking_quelle"):
+        load_config(p)
+
+
+def test_config_bestof_felder(tmp_path):
+    p = tmp_path / "s.yml"
+    p.write_text(
+        "ranking_quelle: beide\nstreamers:\n  - login: a\n    name: A\n    min_views_per_minute: 1\n"
+        "    min_views: 1\n    bestof_quellen: [\"https://y/@x/videos\"]\n",
+        encoding="utf-8",
+    )
+    cfg = load_config(p)
+    assert cfg.ranking_quelle == "beide"
+    assert cfg.streamers[0].bestof_quellen == ["https://y/@x/videos"]
+
+
+def test_config_standard_bestof(tmp_path):
+    p = tmp_path / "s.yml"
+    p.write_text("streamers: []\n", encoding="utf-8")
+    assert load_config(p).ranking_quelle == "bestof"
+
+
+def test_streamers_yml_trymacs_bestof():
+    cfg = load_config("streamers.yml")
+    assert cfg.ranking_quelle == "bestof"
+    assert cfg.streamers[0].bestof_quellen == ["https://www.youtube.com/@LostMoments/videos"]

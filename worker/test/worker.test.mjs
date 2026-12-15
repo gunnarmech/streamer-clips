@@ -538,3 +538,22 @@ test("verworfenes-ranking-zeigt-hinweis-statt-formular", async () => {
   assert.match(html, /Dieses Ranking wurde verworfen\./);
   assert.doesNotMatch(html, /<form/);
 });
+
+// ---- Best-of: Heatmap-Wert heisst Wiederholungen ----
+
+test("ranking-seite-yt-kandidat-zeigt-wiederholungen", async () => {
+  const yt = (id, views, kurz) => ({ ...clipEintrag(id, views, kurz), id });
+  stubRankings({
+    r1: rankingEintrag({
+      plaetze: [yt("yt-VID-10000", 900, "Eins"), clipEintrag("c2", 200, "Zwei")],
+      ersatz: [yt("yt-VID-50000", 700, "Ersatz yt"), clipEintrag("e1", 50, "Ersatz tw")],
+    }),
+  });
+  const sig = await signieren("ranking", "r1", "geheim");
+  const html = await (await worker.fetch(anfrage(`/ranking?id=r1&sig=${sig}`), ENV)).text();
+  assert.match(html, /900 Wiederholungen/);
+  assert.match(html, /Ersatz: Ersatz yt \(700 Wiederholungen\)/);
+  assert.match(html, /200 Views/);
+  assert.match(html, /Ersatz: Ersatz tw \(50 Views\)/);
+  assert.doesNotMatch(html, /900 Views/);
+});

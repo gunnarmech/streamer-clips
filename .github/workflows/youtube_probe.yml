@@ -1,12 +1,6 @@
 name: youtube_probe
 
 on:
-  push:
-    branches: [bestof-quelle]
-    paths:
-      - clips/youtube.py
-      - tools/youtube_probe.py
-      - .github/workflows/youtube_probe.yml
   workflow_dispatch:
     inputs:
       video_id:

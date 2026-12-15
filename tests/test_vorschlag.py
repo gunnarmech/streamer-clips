@@ -415,3 +415,60 @@ def test_bild_anwenden_nur_beste_nach_punkten_und_views(monkeypatch):
     assert gesehen == ["c2", "c0"]  # gleiche Punkte: mehr Views zuerst
     assert ergebnis["c2"].punkte == ergebnis["c0"].punkte == 1
     assert ergebnis["c3"].punkte == 7 and ergebnis["c1"].punkte == 5
+
+
+def _cfg_quelle(quelle, quellen=("https://y/@x/videos",)):
+    return Config(
+        streamers=[Streamer("trymacs", "Trymacs", 1.0, 1, bestof_quellen=list(quellen))],
+        ranking_quelle=quelle,
+    )
+
+
+def test_quelle_heute_beide_wechselt():
+    cfg = _cfg_quelle("beide")
+    # Kein Ranking: gilt als twitch, heute also bestof.
+    assert vorschlag.quelle_heute(cfg, Zustand(), "trymacs") == "bestof"
+    z = Zustand(rankings={
+        "a": {"login": "trymacs", "erstellt": "2026-12-08T14:00:00+00:00", "quelle": "bestof"},
+        "b": {"login": "anderer", "erstellt": "2026-12-09T14:00:00+00:00", "quelle": "twitch"},
+    })
+    assert vorschlag.quelle_heute(cfg, z, "trymacs") == "twitch"
+    z.rankings["c"] = {"login": "trymacs", "erstellt": "2026-12-09T14:00:00+00:00", "quelle": "twitch"}
+    assert vorschlag.quelle_heute(cfg, z, "trymacs") == "bestof"
+    # Eintrag ohne Feld quelle gilt als twitch.
+    z2 = Zustand(rankings={"d": {"login": "trymacs", "erstellt": "2026-12-09T14:00:00+00:00"}})
+    assert vorschlag.quelle_heute(cfg, z2, "trymacs") == "bestof"
+
+
+def test_quelle_heute_fest():
+    assert vorschlag.quelle_heute(_cfg_quelle("bestof"), Zustand(), "trymacs") == "bestof"
+    assert vorschlag.quelle_heute(_cfg_quelle("twitch"), Zustand(), "trymacs") == "twitch"
+
+
+def test_quelle_heute_ohne_quellen_twitch():
+    assert vorschlag.quelle_heute(_cfg_quelle("bestof", quellen=()), Zustand(), "trymacs") == "twitch"
+
+
+def test_actions_lauf_ueberspringt_bestof():
+    rufe = Rufe()
+    z = Zustand()
+    vorschlag.lauf(
+        _cfg_quelle("bestof"), FakeTwitch([clip(i, 100 + i) for i in range(7)]), z, JETZT,
+        lambda c: rufe.analysieren(c), rufe.bewerten,
+        lambda i, e: rufe.gemeldet.append((i, e)),
+        lambda t, x: rufe.hinweise.append((t, x)),
+    )
+    assert z.rankings == {} and rufe.analysiert == [] and rufe.hinweise == []
+
+
+def test_actions_lauf_twitch_laeuft():
+    rufe = Rufe()
+    z = Zustand()
+    vorschlag.lauf(
+        _cfg_quelle("twitch"), FakeTwitch([clip(i, 100 + i) for i in range(7)]), z, JETZT,
+        lambda c: rufe.analysieren(c), rufe.bewerten,
+        lambda i, e: rufe.gemeldet.append((i, e)),
+        lambda t, x: rufe.hinweise.append((t, x)),
+    )
+    assert len(z.rankings) == 1
+    assert next(iter(z.rankings.values()))["quelle"] == "twitch"

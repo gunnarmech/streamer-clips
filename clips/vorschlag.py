@@ -49,6 +49,19 @@ _TITEL = {
 }
 
 
+def quelle_heute(cfg: Config, z: Zustand, login: str) -> str:
+    """"bestof" oder "twitch". Bei "beide" gilt das Gegenteil der Quelle des letzten Rankings
+    dieses Streamers (fehlt das Feld quelle, gilt twitch). Ohne Best-of-Quellen immer twitch."""
+    streamer = next((s for s in cfg.streamers if s.login == login), None)
+    if streamer is not None and not streamer.bestof_quellen:
+        return "twitch"
+    if cfg.ranking_quelle in ("bestof", "twitch"):
+        return cfg.ranking_quelle
+    eigene = [r for r in z.rankings.values() if r.get("login") == login]
+    letzte = (max(eigene, key=lambda r: r.get("erstellt", "")).get("quelle") or "twitch") if eigene else "twitch"
+    return "twitch" if letzte == "bestof" else "bestof"
+
+
 def formattitel(format: str, name: str, teil: int, jahr: int | None) -> str:
     titel = _TITEL[format].format(name=name, jahr=jahr)
     if format not in JAHRESFORMATE and teil >= 2:
@@ -163,6 +176,8 @@ def lauf(
     heute = tag(now)
 
     def fuer_streamer(s) -> None:
+        if quelle_heute(cfg, z, s.login) == "bestof":
+            return  # Best-of laeuft lokal (clips.bestof_lauf), nicht in Actions
         if any(
             r.get("login") == s.login and r.get("erstellt") and tag(datetime.fromisoformat(r["erstellt"])) == heute
             for r in z.rankings.values()
@@ -288,7 +303,7 @@ def lauf(
         eintrag = {
             "login": s.login, "format": format,
             "titel": formattitel(format, s.name, teil, jahr),
-            "teil": teil, "jahr": jahr, "status": "vorgeschlagen",
+            "teil": teil, "jahr": jahr, "status": "vorgeschlagen", "quelle": "twitch",
             "erstellt": now.isoformat(),
             "plaetze": [_gespeichert(k) for k in plaetze],
             "ersatz": [_gespeichert(k) for k in ersatz],
