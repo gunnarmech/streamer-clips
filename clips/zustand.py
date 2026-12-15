@@ -15,6 +15,7 @@ class Zustand:
     archiv_bis: dict[str, str] = field(default_factory=dict)
     uploads: list[str] = field(default_factory=list)
     rankings: dict[str, dict] = field(default_factory=dict)
+    bestof: dict[str, dict] = field(default_factory=dict)
 
 
 def _lesen(pfad: Path):
@@ -27,6 +28,7 @@ def laden(ordner: Path) -> Zustand:
     roh = _lesen(Path(ordner) / "clips.json") or {}
     uploads = _lesen(Path(ordner) / "uploads.json") or []
     rankings = _lesen(Path(ordner) / "rankings.json") or {}
+    bestof = _lesen(Path(ordner) / "bestof.json") or {}
     return Zustand(
         clips=roh.get("clips", {}),
         live_zuletzt=roh.get("live_zuletzt", {}),
@@ -34,6 +36,7 @@ def laden(ordner: Path) -> Zustand:
         archiv_bis=roh.get("archiv_bis", {}),
         uploads=list(uploads),
         rankings=dict(rankings),
+        bestof=dict(bestof),
     )
 
 
@@ -58,6 +61,7 @@ def speichern(z: Zustand, ordner: Path) -> None:
     )
     _schreiben(ordner / "uploads.json", z.uploads)
     _schreiben(ordner / "rankings.json", z.rankings)
+    _schreiben(ordner / "bestof.json", z.bestof)
 
 
 def tag(now: datetime) -> str:

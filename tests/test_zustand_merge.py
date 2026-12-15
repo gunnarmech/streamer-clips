@@ -171,3 +171,49 @@ def test_verworfen_schlaegt_jeden_status_in_beide_richtungen():
             )
             assert z.clips["c"]["status"] == "verworfen", (eigen_status, fremd_status)
             assert z.rankings["k"]["status"] == "verworfen", (eigen_status, fremd_status)
+
+
+def _bo(status, segmente, **extra):
+    return {"titel": "T", "status": status, "segmente": segmente, **extra}
+
+
+def _seg(sid, verwendet=False):
+    return {"id": sid, "start": 0.0, "ende": 5.0, "heat": 0.5, "text": "x", "woerter": [], "verwendet": verwendet}
+
+
+def test_merge_status_hoeher_gewinnt():
+    eigen = Zustand(bestof={
+        "a": _bo("offen", [_seg("s1")], wer="eigen"),
+        "b": _bo("verwendet", [_seg("s1")], wer="eigen"),
+        "c": _bo("vorgeschlagen", [_seg("s1")], wer="eigen"),
+        "d": _bo("vorgeschlagen", [_seg("s1")], wer="eigen"),
+        "nur_eigen": _bo("offen", []),
+    })
+    fremd = Zustand(bestof={
+        "a": _bo("vorgeschlagen", [_seg("s1")], wer="fremd"),
+        "b": _bo("vorgeschlagen", [_seg("s1")], wer="fremd"),
+        "c": _bo("vorgeschlagen", [_seg("s1")], wer="fremd"),
+        "d": _bo("ungeeignet", [_seg("s1")], wer="fremd"),
+        "nur_fremd": _bo("offen", []),
+    })
+    z = zusammenfuehren(eigen, fremd)
+    assert {k: (v["status"], v.get("wer")) for k, v in z.bestof.items()} == {
+        "a": ("vorgeschlagen", "fremd"), "b": ("verwendet", "eigen"), "c": ("vorgeschlagen", "eigen"),
+        "d": ("ungeeignet", "fremd"), "nur_eigen": ("offen", None), "nur_fremd": ("offen", None),
+    }
+
+
+def test_merge_segment_verwendet_oder():
+    eigen = Zustand(bestof={"a": _bo("verwendet", [_seg("s1", True), _seg("s2", False)])})
+    fremd = Zustand(bestof={"a": _bo("vorgeschlagen", [_seg("s1", False), _seg("s2", True), _seg("s3", False)])})
+    z = zusammenfuehren(eigen, fremd)
+    assert {s["id"]: s["verwendet"] for s in z.bestof["a"]["segmente"]} == {"s1": True, "s2": True, "s3": False}
+
+
+def test_merge_beide_richtungen():
+    a = Zustand(bestof={"v": _bo("offen", [_seg("s1", True), _seg("s2")])})
+    b = Zustand(bestof={"v": _bo("vorgeschlagen", [_seg("s2", True), _seg("s3")])})
+    for x, y in ((a, b), (b, a)):
+        e = zusammenfuehren(x, y).bestof["v"]
+        assert e["status"] == "vorgeschlagen"
+        assert {s["id"]: s["verwendet"] for s in e["segmente"]} == {"s1": True, "s2": True, "s3": False}

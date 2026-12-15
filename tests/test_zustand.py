@@ -54,3 +54,28 @@ def test_rankings_rundreise(tmp_path):
     assert laden(tmp_path) == z
     assert (tmp_path / "rankings.json").exists()
     assert "ö" in (tmp_path / "rankings.json").read_text(encoding="utf-8")
+
+
+def _bestof_eintrag():
+    return {
+        "titel": "Größte Momente", "kanal": "Kanal", "hochgeladen": "2026-12-01", "login": "trymacs",
+        "status": "offen", "erstellt": "2026-12-15T10:00:00+00:00",
+        "segmente": [{
+            "id": "s1", "start": 1.0, "ende": 9.5, "heat": 0.8, "text": "Das ist krass",
+            "woerter": [["Das", 0.0, 0.3], ["ist", 0.3, 0.5]], "verwendet": False,
+        }],
+    }
+
+
+def test_bestof_rundreise(tmp_path):
+    z = Zustand(bestof={"vid1": _bestof_eintrag()})
+    speichern(z, tmp_path)
+    assert laden(tmp_path) == z
+    assert (tmp_path / "bestof.json").exists()
+    assert "ö" in (tmp_path / "bestof.json").read_text(encoding="utf-8")
+
+
+def test_fehlende_datei_leer(tmp_path):
+    speichern(Zustand(), tmp_path)
+    (tmp_path / "bestof.json").unlink()
+    assert laden(tmp_path).bestof == {}

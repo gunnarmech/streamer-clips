@@ -16,6 +16,7 @@ from clips.zustand import Zustand
 # "verworfen" ist terminal und schlaegt jeden anderen Status (sonst hebt ein aelterer Stand es auf).
 RANG = {"verworfen": 9, "hochgeladen": 4, "verarbeitung": 3, "gemeldet": 2, "fehler": 1}
 RANG_RANKING = {"verworfen": 9, "fertig": 4, "rendern": 3, "vorgeschlagen": 2, "fehler": 1}
+RANG_BESTOF = {"ungeeignet": 9, "verwendet": 4, "vorgeschlagen": 2, "offen": 1}
 IM_POSTFACH = ("hochgeladen", "verarbeitung")
 
 
@@ -41,6 +42,23 @@ def _hoeherer_ranking(eigen: dict, fremd: dict) -> dict:
     return eigen
 
 
+def _bestof_zusammen(eigen: dict, fremd: dict) -> dict:
+    """Der hoehere Status gewinnt (bei Gleichstand der eigene Eintrag); Segmente je id vereinigt,
+    `verwendet` per ODER."""
+    if RANG_BESTOF.get(fremd.get("status"), 0) > RANG_BESTOF.get(eigen.get("status"), 0):
+        sieger, anderer = fremd, eigen
+    else:
+        sieger, anderer = eigen, fremd
+    segmente = [dict(s) for s in sieger.get("segmente", [])]
+    index = {s["id"]: s for s in segmente}
+    for s in anderer.get("segmente", []):
+        if s["id"] in index:
+            index[s["id"]]["verwendet"] = bool(index[s["id"]].get("verwendet")) or bool(s.get("verwendet"))
+        else:
+            segmente.append(dict(s))
+    return {**sieger, "segmente": segmente}
+
+
 def zusammenfuehren(eigen: Zustand, fremd: Zustand) -> Zustand:
     clips = dict(eigen.clips)
     for clip_id, eintrag in fremd.clips.items():
@@ -61,6 +79,7 @@ def zusammenfuehren(eigen: Zustand, fremd: Zustand) -> Zustand:
         ),
         uploads=uploads,
         rankings=_je_schluessel(eigen.rankings, fremd.rankings, _hoeherer_ranking),
+        bestof=_je_schluessel(eigen.bestof, fremd.bestof, _bestof_zusammen),
     )
 
 
