@@ -45,8 +45,11 @@ class FakeYoutube:
 
 
 class Rufe:
-    def __init__(self, eintraege=None, bewertung=None, analyse_fehler=None):
+    def __init__(self, eintraege=None, bewertung=None, analyse_fehler=None, folge=None, zerlegen_fehler=()):
         self.eintraege = eintraege or {}
+        self.folge = list(folge) if folge is not None else None  # Antworten von bewerten der Reihe nach
+        self.zerlegen_fehler = set(zerlegen_fehler)
+        self.pausen = []
         self.zerlegt = []
         self.analysiert = []
         self.gemeldet = []
@@ -57,6 +60,8 @@ class Rufe:
 
     def zerlegen(self, video_id, login, ordner, jetzt):
         self.zerlegt.append(video_id)
+        if video_id in self.zerlegen_fehler:
+            raise YoutubeFehler("Download 403")
         return self.eintraege[video_id]
 
     def analysieren(self, seg, video_id):
@@ -68,6 +73,8 @@ class Rufe:
 
     def bewerten(self, clips):
         self.bewertet.append([c["id"] for c in clips])
+        if self.folge is not None:
+            return self.folge.pop(0)
         return self.bewertung
 
     def melden(self, rid, e):
@@ -90,6 +97,7 @@ def ausfuehren(rufe, yt, z=None, config=None, titel=None):
     bestof_lauf.lauf(
         config or cfg(), z, JETZT, yt, rufe.analysieren, rufe.bewerten, rufe.melden, rufe.hinweis,
         ordner=Path("."), zerlegen_fn=rufe.zerlegen, titel_fn=titel,
+        nachfass_pause_s=20.0, schlafen=rufe.pausen.append,
     )
     return z
 
@@ -309,3 +317,204 @@ def test_push_fehlercode_wirft(monkeypatch, tmp_path):
     monkeypatch.setattr(bestof_lauf.subprocess, "run", lambda cmd, **kw: R())
     with pytest.raises(bestof_lauf.PushFehler):
         bestof_lauf.zustand_pushen(tmp_path, "msg")
+
+
+def _gute_bewertung(**kw):
+    werte = dict(punkte=7, verstaendlich=True, worum="x", kurztitel="Guter Moment", kategorie=None,
+                 kontext_start=0.0, moment=5.0, reaktion_ende=8.0, begruendung="")
+    werte.update(kw)
+    return Bewertung(**werte)
+
+
+VIDEO = [{"id": "V1", "titel": "t", "dauer": 600, "views": 1}]
+
+
+def test_zu_wenige_analysen_wegen_fehlern_laesst_video_offen_und_zaehlt():
+    e = eintrag("V1", anzahl=8)
+    kaputt = {s["id"] for s in e["segmente"][:4]}  # 4 gelungen, 4 technisch gescheitert
+    rufe = Rufe({"V1": e}, analyse_fehler=kaputt)
+    z = ausfuehren(rufe, FakeYoutube(VIDEO))
+    assert z.bestof["V1"]["status"] == "offen" and z.bestof["V1"]["fehlversuche"] == 1
+    assert z.rankings == {}
+    assert "technisch" in rufe.hinweise[0][1] and "1 von 3" in rufe.hinweise[0][1]
+
+
+def test_dritter_fehlversuch_macht_ungeeignet():
+    e = eintrag("V1", anzahl=8)
+    e["fehlversuche"] = 2
+    rufe = Rufe({"V1": e}, analyse_fehler={s["id"] for s in e["segmente"][:4]})
+    z = ausfuehren(rufe, FakeYoutube(VIDEO))
+    assert z.bestof["V1"]["status"] == "ungeeignet" and z.bestof["V1"]["fehlversuche"] == 3
+
+
+def test_inhaltlich_keine_kombination_ist_sofort_ungeeignet_ohne_zaehler():
+    rufe = Rufe({"V1": eintrag("V1", anzahl=6, dauer=40.0)})
+    z = ausfuehren(rufe, FakeYoutube(VIDEO))
+    assert z.bestof["V1"]["status"] == "ungeeignet"
+    assert "fehlversuche" not in z.bestof["V1"]
+    assert "technisch" not in rufe.hinweise[0][1]
+
+
+def test_zerlegen_youtubefehler_merkt_fehlversuch_und_nimmt_naechstes_video():
+    rufe = Rufe({"V2": eintrag("V2")}, zerlegen_fehler={"V1"})
+    yt = FakeYoutube([{"id": "V1", "titel": "t", "dauer": 600, "views": 99},
+                      {"id": "V2", "titel": "t", "dauer": 600, "views": 1}])
+    z = ausfuehren(rufe, yt)
+    assert rufe.zerlegt == ["V1", "V2"]
+    assert z.bestof["V1"]["status"] == "offen" and z.bestof["V1"]["fehlversuche"] == 1
+    assert z.bestof["V1"]["segmente"] == []
+    assert z.rankings["trymacs-2026-12-15"]["video"] == "V2"
+
+
+def test_zerlegen_fehler_dreimal_ungeeignet_und_spaeter_erfolg_behaelt_zaehler():
+    rufe = Rufe(zerlegen_fehler={"V1"})
+    yt = FakeYoutube(VIDEO)
+    z = Zustand()
+    for n in (1, 2, 3):
+        z = ausfuehren(rufe, yt, z)
+        # je Lauf hoechstens ein Versuch pro Video; ein neuer Tag waere ein neuer Lauf
+        assert z.bestof["V1"]["fehlversuche"] == n
+    assert z.bestof["V1"]["status"] == "ungeeignet"
+    # Gelingt das Zerlegen spaeter, bleibt der Zaehler am neuen Eintrag.
+    rufe2 = Rufe({"V1": eintrag("V1")})
+    z2 = Zustand(bestof={"V1": {"status": "offen", "fehlversuche": 1, "login": "trymacs",
+                                "titel": "", "segmente": [], "erstellt": JETZT.isoformat()}})
+    z2 = ausfuehren(rufe2, yt, z2)
+    assert rufe2.zerlegt == ["V1"]
+    assert z2.bestof["V1"]["fehlversuche"] == 1 and z2.bestof["V1"]["status"] == "vorgeschlagen"
+
+
+def test_fehlende_bewertungen_werden_nachgefragt_nach_pause():
+    e = eintrag("V1", anzahl=8)
+    ids = [s["id"] for s in e["segmente"]]
+    erste = {i: _gute_bewertung() for i in ids[:5]}
+    zweite = {i: _gute_bewertung() for i in ids[5:]}
+    rufe = Rufe({"V1": e}, folge=[erste, zweite])
+    z = ausfuehren(rufe, FakeYoutube(VIDEO))
+    assert rufe.bewertet[1] == ids[5:] and rufe.pausen == [20.0]
+    r = z.rankings["trymacs-2026-12-15"]
+    assert all(k["kurztitel"] == "Guter Moment" for k in r["plaetze"] + r["ersatz"])
+
+
+def test_vollstaendige_bewertung_braucht_keinen_zweiten_durchgang():
+    e = eintrag("V1", anzahl=8)
+    alle = {s["id"]: _gute_bewertung() for s in e["segmente"]}
+    rufe = Rufe({"V1": e}, folge=[alle])
+    ausfuehren(rufe, FakeYoutube(VIDEO))
+    assert len(rufe.bewertet) == 1 and rufe.pausen == []
+
+
+def test_ohne_bewertung_kurztitel_leer_und_hinweis_in_meldung():
+    from clips import vorschlag
+
+    rufe = Rufe({"V1": eintrag("V1")}, folge=[None, None])
+    z = ausfuehren(rufe, FakeYoutube(VIDEO))
+    r = z.rankings["trymacs-2026-12-15"]
+    assert [k["kurztitel"] for k in r["plaetze"]] == [""] * 5
+    titel, text = vorschlag.meldung_vorschlag(r)
+    assert "5 Plaetze ohne Kurztitel" in text
+
+
+def test_bestof_bewertet_mit_neutralem_prompt_quelle(monkeypatch):
+    """main reicht quelle=youtube an moment.bewerten; hier nur der Verbindungspunkt."""
+    gesehen = {}
+
+    def fake(clips, modelle, schluessel, **kw):
+        gesehen.update(kw)
+        return {}
+
+    monkeypatch.setattr(bestof_lauf.moment_modul, "bewerten", fake)
+    bestof_lauf.bewerten_best_of([{"id": "a", "streamer": "Trymacs"}], ["m"], "k")
+    assert gesehen["quelle"] == "youtube" and gesehen["name"] == "Trymacs"
+
+
+# ---- zustand_holen: ungepushter Zustand darf nie verworfen werden ----
+
+import shutil
+import subprocess
+
+from clips import zustand as zustand_modul
+
+_GIT_OK = shutil.which("git") is not None
+
+
+def _g(ordner, *args):
+    return subprocess.run(["git", "-C", str(ordner), *args], check=True, capture_output=True, text=True).stdout
+
+
+def _klone(tmp_path):
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "zustand", str(remote)], check=True)
+    start = tmp_path / "start"
+    subprocess.run(["git", "clone", "-q", str(remote), str(start)], check=True, capture_output=True)
+    _g(start, "checkout", "-q", "-b", "zustand")
+    zustand_modul.speichern(Zustand(), start)
+    _g(start, "add", "-A")
+    _g(start, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "start")
+    _g(start, "push", "-q", "origin", "zustand")
+    pfade = []
+    for name in ("pc", "anderer"):
+        p = tmp_path / name
+        subprocess.run(["git", "clone", "-q", "-b", "zustand", str(remote), str(p)],
+                       check=True, capture_output=True)
+        pfade.append(p)
+    return remote, pfade[0], pfade[1]
+
+
+def _lokal_aendern(ordner, schluessel, commit):
+    z = zustand_modul.laden(ordner)
+    z.bestof[schluessel] = {"status": "vorgeschlagen", "segmente": []}
+    zustand_modul.speichern(z, ordner)
+    if commit:
+        _g(ordner, "add", "-A")
+        _g(ordner, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "lokal")
+
+
+needs_git = pytest.mark.skipif(
+    not _GIT_OK or bestof_lauf.bash_pfad() is None, reason="git oder bash fehlt"
+)
+
+
+@needs_git
+@pytest.mark.parametrize("commit", [True, False])
+def test_zustand_holen_pusht_lokalen_stand_statt_ihn_zu_verwerfen(tmp_path, commit):
+    remote, pc, _ = _klone(tmp_path)
+    _lokal_aendern(pc, "VLOKAL", commit)
+    bestof_lauf.zustand_holen(pc)
+    pruef = tmp_path / "pruef"
+    subprocess.run(["git", "clone", "-q", "-b", "zustand", str(remote), str(pruef)], check=True, capture_output=True)
+    assert "VLOKAL" in zustand_modul.laden(pruef).bestof
+    assert "VLOKAL" in zustand_modul.laden(pc).bestof
+
+
+@needs_git
+def test_zustand_holen_fuehrt_lokalen_und_fremden_stand_zusammen(tmp_path):
+    remote, pc, anderer = _klone(tmp_path)
+    _lokal_aendern(anderer, "VFREMD", True)
+    _g(anderer, "push", "-q", "origin", "zustand")
+    _lokal_aendern(pc, "VLOKAL", True)
+    bestof_lauf.zustand_holen(pc)
+    assert set(zustand_modul.laden(pc).bestof) == {"VLOKAL", "VFREMD"}
+
+
+@needs_git
+def test_zustand_holen_bricht_ab_wenn_push_scheitert_und_behaelt_stand(tmp_path, monkeypatch):
+    _, pc, _ = _klone(tmp_path)
+    _lokal_aendern(pc, "VLOKAL", True)
+
+    def kaputt(ordner, nachricht):
+        raise bestof_lauf.PushFehler("Push des Zustands fehlgeschlagen (Code 1)")
+
+    monkeypatch.setattr(bestof_lauf, "zustand_pushen", kaputt)
+    with pytest.raises(bestof_lauf.PushFehler):
+        bestof_lauf.zustand_holen(pc)
+    assert "VLOKAL" in zustand_modul.laden(pc).bestof
+
+
+@needs_git
+def test_zustand_holen_ohne_lokale_aenderung_setzt_auf_origin(tmp_path):
+    _, pc, anderer = _klone(tmp_path)
+    _lokal_aendern(anderer, "VFREMD", True)
+    _g(anderer, "push", "-q", "origin", "zustand")
+    bestof_lauf.zustand_holen(pc)
+    assert "VFREMD" in zustand_modul.laden(pc).bestof

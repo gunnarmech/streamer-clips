@@ -44,8 +44,10 @@ def _hoeherer_ranking(eigen: dict, fremd: dict) -> dict:
 
 def _bestof_zusammen(eigen: dict, fremd: dict) -> dict:
     """Der hoehere Status gewinnt (bei Gleichstand der eigene Eintrag); Segmente je id vereinigt,
-    `verwendet` per ODER."""
-    if RANG_BESTOF.get(fremd.get("status"), 0) > RANG_BESTOF.get(eigen.get("status"), 0):
+    `verwendet` per ODER, `fehlversuche` als Maximum."""
+    rang_eigen, rang_fremd = RANG_BESTOF.get(eigen.get("status"), 0), RANG_BESTOF.get(fremd.get("status"), 0)
+    # Bei gleichem Status gewinnt der zerlegte Eintrag gegen den Platzhalter nach einem Zerlegen-Fehler.
+    if (rang_fremd, bool(fremd.get("segmente"))) > (rang_eigen, bool(eigen.get("segmente"))):
         sieger, anderer = fremd, eigen
     else:
         sieger, anderer = eigen, fremd
@@ -56,7 +58,11 @@ def _bestof_zusammen(eigen: dict, fremd: dict) -> dict:
             index[s["id"]]["verwendet"] = bool(index[s["id"]].get("verwendet")) or bool(s.get("verwendet"))
         else:
             segmente.append(dict(s))
-    return {**sieger, "segmente": segmente}
+    ergebnis = {**sieger, "segmente": segmente}
+    fehlversuche = max(eigen.get("fehlversuche", 0), fremd.get("fehlversuche", 0))
+    if fehlversuche:
+        ergebnis["fehlversuche"] = fehlversuche
+    return ergebnis
 
 
 def zusammenfuehren(eigen: Zustand, fremd: Zustand) -> Zustand:

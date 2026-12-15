@@ -16,7 +16,7 @@ import requests
 from clips import bauen as bauen_modul
 from clips import layout as layout_modul
 from clips import ntfy, ranking_render, speicher, zustand
-from clips.fenster import Grenzen, einpassen
+from clips.fenster import MIN_GESAMT_STANDARD, Grenzen, einpassen
 from clips.gesicht import Box
 from clips.modell import Clip
 from clips.ranking_render import Teil, dateidauer, kurztitel_saeubern
@@ -32,8 +32,16 @@ MAX_GESAMT = 90.0
 ID_MUSTER = re.compile(r"[A-Za-z0-9_-]+")
 STEUERZEICHEN = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 NEUE_FELDER = ("kontext_start", "reaktion_ende", "start", "ende", "dauer", "layout")
-HINWEIS_PASST_NICHT = "Auswahl passt nicht in 61 bis 90 s, anderen Ersatz wählen"
 ENV_NAMEN = ("NTFY_KANAL", "FREIGABE_SECRET", "WORKER_URL", "GITHUB_REPOSITORY", "ZUSTAND_DIR")
+
+
+def _grenze_text(min_gesamt: float | None) -> str:
+    """Untergrenze der Gesamtlaenge fuer Meldungen: 61,5 gilt als 61, der Kurzrueckfall als 30."""
+    return str(int(min_gesamt or MIN_GESAMT))
+
+
+def hinweis_passt_nicht(min_gesamt: float | None) -> str:
+    return f"Auswahl passt nicht in {_grenze_text(min_gesamt)} bis 90 s, anderen Ersatz wählen"
 
 
 def auswahl_lesen(text: str, ranking: dict) -> list[dict]:
@@ -81,7 +89,8 @@ def _aufloesung(pfad: Path) -> tuple[int, int]:
 
 
 class AuswahlPasstNicht(ValueError):
-    """Die gewaehlten Fenster lassen sich nicht auf 61 bis 90 s einpassen, oder ein Eintrag ist alt."""
+    """Die gewaehlten Fenster lassen sich nicht auf die Gesamtlaenge des Rankings einpassen (61 bis 90 s,
+    im Kurzrueckfall ab 30 s), oder ein Eintrag ist alt."""
 
 
 def _layout(k: dict) -> layout_modul.Layout:
@@ -162,9 +171,10 @@ def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path, lader=None) ->
             reaktion_ende=min(k["reaktion_ende"], echt), dauer=echt,
         ))
         geladen.append((pfad, woerter))
-    fenster = einpassen(grenzen, min_gesamt=ranking.get("min_gesamt", 61.5))
+    min_gesamt = ranking.get("min_gesamt", 61.5)
+    fenster = einpassen(grenzen, min_gesamt=min_gesamt, verlaengern_bis=MIN_GESAMT_STANDARD)
     if fenster is None:
-        raise AuswahlPasstNicht("Fenster passen nicht auf 61 bis 90 s")
+        raise AuswahlPasstNicht(f"Fenster passen nicht auf {_grenze_text(min_gesamt)} bis 90 s")
     teile: list[Teil] = []
     for platz, a, k, (pfad, woerter), (start, ende) in zip(
         range(PLAETZE, 0, -1), auswahl, gewaehlt, geladen, fenster
@@ -264,19 +274,20 @@ def lauf(
     try:
         try:
             dauer = rendern(teile_bauen(auswahl, r), r["titel"], ziel)
-            untergrenze = r["min_gesamt"] - 0.5 if r.get("min_gesamt") else MIN_GESAMT
+            min_gesamt = r.get("min_gesamt")
+            untergrenze = min_gesamt - 0.5 if min_gesamt else MIN_GESAMT
             if not untergrenze <= dauer <= MAX_GESAMT:
                 zurueck("fehler")
                 sagen(
                     f"Ranking fehlgeschlagen: {ranking_id}",
-                    f"Dauer {dauer:.0f} s liegt ausserhalb von {untergrenze + 0.5 if untergrenze != MIN_GESAMT else 61:.0f} bis 90 s",
+                    f"Dauer {dauer:.0f} s liegt ausserhalb von {_grenze_text(min_gesamt)} bis 90 s",
                 )
                 return z
             url = hochladen(ziel)
             hochgeladen = True
         except AuswahlPasstNicht:
             zurueck("vorgeschlagen")
-            sagen(f"Ranking fehlgeschlagen: {ranking_id}", HINWEIS_PASST_NICHT)
+            sagen(f"Ranking fehlgeschlagen: {ranking_id}", hinweis_passt_nicht(r.get("min_gesamt")))
             return z
         except Exception as fehler:
             zurueck("vorgeschlagen")

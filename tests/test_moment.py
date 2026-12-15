@@ -239,3 +239,49 @@ def test_log_enthaelt_keine_antwort_und_keinen_schluessel(fake_http, caplog):
         bewerten([_clip()], ["m1:free"], GEHEIM, session=http)
     assert GEHEIM not in caplog.text
     assert "geheimer Antworttext" not in caplog.text
+
+
+def test_prompt_twitch_bleibt_wie_bisher(fake_http, gueltig):
+    http = fake_http([json.dumps({"c1": gueltig})])
+    bewerten([_clip()], ["m1:free"], GEHEIM, session=http, name="Trymacs")
+    prompt = http.prompt(0)
+    assert "Twitch-Titel: nooreax unfall" in prompt
+    assert "Du bewertest Twitch-Clips" in prompt
+    assert "nicht der Twitch-Titel" in prompt
+
+
+def test_prompt_youtube_ist_neutral(fake_http, gueltig):
+    http = fake_http([json.dumps({"c1": gueltig})])
+    bewerten([_clip()], ["m1:free"], GEHEIM, session=http, name="Trymacs", quelle="youtube")
+    prompt = http.prompt(0)
+    assert "Twitch" not in prompt
+    assert "Videotitel: nooreax unfall" in prompt
+    assert "YouTube" in prompt
+
+
+class _Folge:
+    """Antwortet der Reihe nach mit (Status, Inhalt)."""
+
+    def __init__(self, *antworten):
+        self.antworten = list(antworten)
+        self.aufrufe = 0
+
+    def post(self, url, headers=None, json=None, timeout=None, stream=False):
+        self.aufrufe += 1
+        status, inhalt = self.antworten.pop(0)
+        return _Antwort(status, inhalt)
+
+
+def test_bewerten_wiederholt_bei_503_nach_pause(gueltig):
+    http = _Folge((503, None), (200, json.dumps({"c1": gueltig})))
+    pausen = []
+    erg = bewerten([_clip()], ["m1:free"], GEHEIM, session=http, pause_s=20.0, schlafen=pausen.append)
+    assert set(erg) == {"c1"} and pausen == [20.0] and http.aufrufe == 2
+
+
+def test_bewerten_wiederholt_nicht_ohne_zeit_in_der_frist(gueltig):
+    http = _Folge((429, None), (200, json.dumps({"c1": gueltig})))
+    pausen = []
+    erg = bewerten([_clip()], ["m1:free"], GEHEIM, session=http, frist_s=30.0, uhr=lambda: 0.0,
+                   pause_s=20.0, schlafen=pausen.append)
+    assert erg is None and pausen == [] and http.aufrufe == 1

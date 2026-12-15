@@ -138,7 +138,11 @@ def _gespeichert(k: dict) -> dict:
 
 
 def meldung_vorschlag(eintrag: dict) -> tuple[str, str]:
-    return f"Ranking-Vorschlag: {eintrag['titel']}", "5 Clips, tippen zum Anpassen und Rendern"
+    text = "5 Clips, tippen zum Anpassen und Rendern"
+    leer = sum(1 for k in eintrag.get("plaetze", []) if not k.get("kurztitel"))
+    if leer:
+        text += f", {leer} Plaetze ohne Kurztitel"
+    return f"Ranking-Vorschlag: {eintrag['titel']}", text
 
 
 def _bild_anwenden(

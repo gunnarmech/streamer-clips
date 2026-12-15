@@ -11,6 +11,7 @@ from clips.untertitel import Wort
 
 MOMENT_ZEITLIMIT_S = EINZEL_ZEITLIMIT_S  # je Anfrage (110 s), gleiche Zahl wie bei der Ueberschrift
 GRUPPE = 5  # Clips je Modellaufruf
+WIEDERHOLUNG_PAUSE_S = 20.0  # Pause vor der einen Wiederholung bei HTTP 429 oder 503
 LEITPLANKE_S = 6.0  # so weit darf kontext_start hoechstens vor moment liegen (ohne Begruendung)
 PAUSE_S = 0.7  # Pause zwischen Woertern, ab der das Transkript eine neue Zeile beginnt
 
@@ -107,12 +108,15 @@ def pruefen(roh: object, dauer: float, titel: str, nur_zeiten: bool = False) -> 
     )
 
 
-def _prompt(clips: list[dict], name: str) -> str:
+def _prompt(clips: list[dict], name: str, quelle: str = "twitch") -> str:
     kategorien = ", ".join(f'"{k}" ({beschr})' for k, beschr in KATEGORIEN.items())
     ranking = f"Top 5 {name} Momente" if name else "Top 5 Streamer-Momente"
+    youtube = quelle == "youtube"
+    titel_name = "Videotitel" if youtube else "Twitch-Titel"
+    material = "Ausschnitte aus einem YouTube-Best-of" if youtube else "Twitch-Clips"
     eintraege = "\n".join(
         f'ID {c["id"]}\n'
-        f'Twitch-Titel: {c["titel"]}\n'
+        f'{titel_name}: {c["titel"]}\n'
         f'Dauer: {c["dauer"]:.1f} s\n'
         f'Lautheitsspitzen (Sekunden): {[round(s, 1) for s in c.get("spitzen", [])]}\n'
         f'Transkript mit Zeiten (Sekunden im Clip):\n{transkript_mit_zeiten(c["woerter"])}\n'
@@ -120,7 +124,7 @@ def _prompt(clips: list[dict], name: str) -> str:
     )
     return (
         f'Du bist Redakteur für deutsche TikTok-Videos der Reihe "{ranking}". '
-        "Du bewertest Twitch-Clips und bestimmst, wo der Moment im Clip liegt.\n\n"
+        f"Du bewertest {material} und bestimmst, wo der Moment im Clip liegt.\n\n"
         "Maßstab für punkte (1 bis 10): Wie gut passt der Clip in ein solches Top 5? "
         "Gut ist, was witzig oder stark ist, ohne Vorwissen verständlich ist und einen klar "
         "erkennbaren Höhepunkt hat. Ein bloßer Satz wie \"Korko zockt sich in Grund und Boden\" "
@@ -130,7 +134,7 @@ def _prompt(clips: list[dict], name: str) -> str:
         "- verstaendlich: true oder false, ob der Clip ohne Vorwissen verständlich ist.\n"
         "- worum: ein Satz, worum es im Clip geht.\n"
         "- kurztitel: 2 bis 4 Wörter, höchstens 32 Zeichen, benennt den Moment witzig, kein Zitatfetzen, "
-        'nicht der Twitch-Titel. Beispiele: "Koffeinfreier Kaffee", "Pizza Ananas", '
+        f'nicht der {titel_name}. Beispiele: "Koffeinfreier Kaffee", "Pizza Ananas", '
         '"Kein Spotify Premium", "Kleine Trinkpause".\n'
         f"- kategorie: eine von {kategorien} oder null, wenn keine passt.\n"
         "- kontext_start: Sekunde im Clip, ab der man den Moment versteht (Beginn der Szene).\n"
@@ -161,10 +165,12 @@ def _prompt(clips: list[dict], name: str) -> str:
 def bewerten(
     clips: list[dict], modelle: list[str], schluessel: str | None, session=None,
     frist_s: float | None = None, uhr=time.monotonic, name: str = "", nur_zeiten: bool = False,
+    quelle: str = "twitch", pause_s: float = WIEDERHOLUNG_PAUSE_S, schlafen=time.sleep,
 ) -> dict[str, Bewertung] | None:
     """Je gueltigem Clip-ID eine Bewertung; ungueltige Clips fehlen. None, wenn kein Modell
     gueltiges JSON lieferte (oder kein Schluessel da ist). Je GRUPPE Clips ein Aufruf; das erste
-    Modell mit gueltigem JSON zaehlt. nur_zeiten: siehe pruefen. Alle Anfragen zusammen dauern hoechstens frist_s (falls gesetzt)."""
+    Modell mit gueltigem JSON zaehlt. Bei HTTP 429 oder 503 wird dasselbe Modell einmal nach pause_s
+    wiederholt. quelle "youtube" formuliert den Prompt fuer Best-of-Segmente. nur_zeiten: siehe pruefen. Alle Anfragen zusammen dauern hoechstens frist_s (falls gesetzt)."""
     if not schluessel or not clips:
         return None
     http = session or requests
@@ -173,15 +179,18 @@ def bewerten(
     json_erhalten = False
     for i in range(0, len(clips), GRUPPE):
         gruppe = clips[i : i + GRUPPE]
-        prompt = _prompt(gruppe, name)
+        prompt = _prompt(gruppe, name, quelle)
         for modell in modelle:
             timeout = MOMENT_ZEITLIMIT_S
+            pause = pause_s
             if ende is not None:
                 rest = ende - uhr()
                 if rest <= 0:
                     break
                 timeout = min(MOMENT_ZEITLIMIT_S, rest)
-            roh = _anfrage_prompt(modell, prompt, schluessel, http, timeout)
+                if rest <= pause_s + 15:
+                    pause = 0.0  # die Frist reicht fuer Pause und zweite Anfrage nicht
+            roh = _anfrage_prompt(modell, prompt, schluessel, http, timeout, pause_s=pause, schlafen=schlafen)
             if roh is None:
                 continue
             json_erhalten = True

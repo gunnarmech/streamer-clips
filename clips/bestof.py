@@ -10,7 +10,7 @@ from pathlib import Path
 
 from clips import erkennung, speicher, untertitel, youtube
 from clips import layout as layout_modul
-from clips.fenster import Grenzen, einpassen, grundfenster
+from clips.fenster import MIN_GESAMT_STANDARD, Grenzen, einpassen, grundfenster
 from clips.moment import Bewertung
 from clips.untertitel import Wort
 
@@ -18,8 +18,8 @@ DOPPELT_WOERTER = 6  # so viele Woerter am Stueck gelten als dasselbe Segment
 SUCHE_MAX = 12  # unter so vielen Kandidaten werden Fuenferkombinationen gesucht
 PLAETZE = 5
 MAX_ERSATZ = 3
-MIN_GESAMT_STANDARD = 61.5  # wie fenster.einpassen
 BESTOF_MIN_KURZ = 30.0  # Untergrenze der Gesamtlaenge, wenn keine Kombination 61,5 s erreicht
+BESTOF_RELEASE = "bestof"  # eigenes Release: archiv.yml raeumt nur `clips` auf, die Assets bleiben
 RUECKFALL_MAX_S = 25.0  # ohne Bewertung wird hinten auf so viele Sekunden gekuerzt
 
 
@@ -160,7 +160,7 @@ def kandidaten(
             "thumbnail_url": a["thumbnail_url"],
             "asset_url": a.get("asset_url"),
             "dauer": dauer,
-            "kurztitel": b.kurztitel if b else "Moment",
+            "kurztitel": b.kurztitel if b else "",  # leer: Gunnar setzt ihn auf der Freigabeseite
             "kategorie": b.kategorie if b else None,
             "punkte": b.punkte if b else 0,
             "worum": b.worum if b else "",
@@ -200,7 +200,7 @@ def auswaehlen_bestof(kandidaten: list[dict]) -> tuple[list[dict], list[dict], f
                 Grenzen(k["start"], k["ende"], k["kontext_start"], k["reaktion_ende"], k["dauer"])
                 for k in (suche[i] for i in kombi)
             ]
-            if einpassen(grenzen, min_gesamt=min_gesamt) is None:
+            if einpassen(grenzen, min_gesamt=min_gesamt, verlaengern_bis=MIN_GESAMT_STANDARD) is None:
                 continue
             plaetze = sorted((suche[i] for i in kombi), key=_rang, reverse=True)
             ersatz = [k for i, k in enumerate(pool) if i not in kombi][:MAX_ERSATZ]
@@ -233,7 +233,7 @@ def analysieren(
                  capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode != 0 or not bild.exists():
             raise youtube.YoutubeFehler("Standbild fehlgeschlagen")
-        hoch = hochladen or speicher.hochladen
+        hoch = hochladen or (lambda datei, ziel_repo: speicher.hochladen(datei, ziel_repo, tag=BESTOF_RELEASE))
         asset_url = hoch(video, repo)
         thumbnail_url = hoch(bild, repo)
         return {

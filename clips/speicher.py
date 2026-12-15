@@ -12,7 +12,7 @@ def _gh(*args: str) -> subprocess.CompletedProcess:
 def hochladen(pfad: Path, repo: str, tag: str = "clips") -> str:
     upload = ["release", "upload", tag, str(pfad), "--clobber", "--repo", repo]
     if _gh(*upload).returncode != 0:
-        anlegen = _gh("release", "create", tag, "--repo", repo, "--title", "clips", "--notes", "")
+        anlegen = _gh("release", "create", tag, "--repo", repo, "--title", tag, "--notes", "")
         if anlegen.returncode != 0:
             raise RuntimeError("Release konnte nicht angelegt werden")
         if _gh(*upload).returncode != 0:

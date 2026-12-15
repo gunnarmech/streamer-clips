@@ -1,3 +1,4 @@
+import pytest
 import json
 import logging
 
@@ -200,3 +201,56 @@ def test_bestof_titel_ungueltig_none():
 def test_bestof_titel_ohne_schluessel_none():
     from clips.sprachmodell import bestof_titel
     assert bestof_titel("t", "Trymacs", ["m1"], None) is None
+
+
+class _Folge:
+    """Antwortet der Reihe nach mit (Status, Inhalt)."""
+
+    def __init__(self, *antworten):
+        self.antworten = list(antworten)
+        self.aufrufe = 0
+
+    def post(self, url, headers=None, json=None, timeout=None, stream=False):
+        self.aufrufe += 1
+        status, inhalt = self.antworten.pop(0)
+
+        class Antwort:
+            status_code = status
+
+            def iter_content(self, chunk_size=None):
+                import json as _j
+
+                yield _j.dumps({"choices": [{"message": {"content": inhalt}}]}).encode()
+
+            def close(self):
+                pass
+
+        return Antwort()
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_anfrage_wiederholt_einmal_nach_pause(status):
+    http = _Folge((status, ""), (200, '{"a": 1}'))
+    pausen = []
+    erg = _anfrage_prompt("m", "p", GEHEIM, http, 30.0, pause_s=20.0, schlafen=pausen.append)
+    assert erg == {"a": 1} and http.aufrufe == 2 and pausen == [20.0]
+
+
+def test_anfrage_wiederholt_nur_einmal():
+    http = _Folge((503, ""), (503, ""), (200, '{"a": 1}'))
+    pausen = []
+    assert _anfrage_prompt("m", "p", GEHEIM, http, 30.0, pause_s=20.0, schlafen=pausen.append) is None
+    assert http.aufrufe == 2 and pausen == [20.0]
+
+
+def test_anfrage_ohne_pause_wiederholt_nicht():
+    http = _Folge((503, ""), (200, '{"a": 1}'))
+    assert _anfrage_prompt("m", "p", GEHEIM, http, 30.0) is None
+    assert http.aufrufe == 1
+
+
+def test_anfrage_wiederholt_nicht_bei_anderem_fehler():
+    http = _Folge((500, ""), (200, '{"a": 1}'))
+    pausen = []
+    assert _anfrage_prompt("m", "p", GEHEIM, http, 30.0, pause_s=20.0, schlafen=pausen.append) is None
+    assert http.aufrufe == 1 and pausen == []

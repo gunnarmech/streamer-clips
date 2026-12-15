@@ -51,11 +51,13 @@ def _body_lesen(antwort, ende: float, uhr) -> bytes:
     return b"".join(teile)
 
 
-def _anfrage_prompt(
-    modell: str, inhalt: str | list, schluessel: str, http, timeout: float, uhr=time.monotonic
-) -> dict | None:
-    """Eine Anfrage; timeout ist die harte Gesamtfrist (auch fuer den Verbindungsaufbau).
-    inhalt ist ein Prompt-Text oder eine fertige content-Liste (Text und Bilder)."""
+WIEDERHOLBAR = (429, 503)  # Gratismodelle melden Last so; nach kurzer Pause klappt es oft
+
+
+def _einmal(
+    modell: str, inhalt: str | list, schluessel: str, http, timeout: float, uhr
+) -> tuple[dict | None, bool]:
+    """Eine Anfrage; (Ergebnis, ob eine Wiederholung nach Pause sinnvoll ist)."""
     ende = uhr() + timeout
     antwort = None
     try:
@@ -68,19 +70,33 @@ def _anfrage_prompt(
         )
         if antwort.status_code != 200:
             log.warning("Modell %s: HTTP %s", modell, antwort.status_code)
-            return None
+            return None, antwort.status_code in WIEDERHOLBAR
         daten = json.loads(_body_lesen(antwort, ende, uhr))
-        return _json_lesen(daten["choices"][0]["message"]["content"])
+        return _json_lesen(daten["choices"][0]["message"]["content"]), False
     except _FristAbgelaufen:
         log.warning("Modell %s: Frist ueberschritten", modell)
-        return None
+        return None, False
     except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as fehler:
         # Nur der Fehlertyp, nie Text der Antwort oder der Anfrage (Schluessel).
         log.warning("Modell %s: %s", modell, type(fehler).__name__)
-        return None
+        return None, False
     finally:
         if antwort is not None:
             antwort.close()
+
+
+def _anfrage_prompt(
+    modell: str, inhalt: str | list, schluessel: str, http, timeout: float, uhr=time.monotonic,
+    pause_s: float = 0.0, schlafen=time.sleep,
+) -> dict | None:
+    """Eine Anfrage; timeout ist die harte Gesamtfrist (auch fuer den Verbindungsaufbau).
+    inhalt ist ein Prompt-Text oder eine fertige content-Liste (Text und Bilder).
+    Mit pause_s > 0 wird bei HTTP 429 oder 503 einmal nach der Pause dasselbe Modell gefragt."""
+    roh, wiederholen = _einmal(modell, inhalt, schluessel, http, timeout, uhr)
+    if roh is None and wiederholen and pause_s > 0:
+        schlafen(pause_s)
+        roh, _ = _einmal(modell, inhalt, schluessel, http, timeout, uhr)
+    return roh
 
 
 def _woerter_mit_buchstaben(text: str) -> int:

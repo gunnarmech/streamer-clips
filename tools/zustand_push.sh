@@ -25,10 +25,15 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 git add -A
 if git diff --cached --quiet; then
-  echo "Keine Aenderungen am Zustand."
-  exit 0
+  # Nichts Neues im Arbeitsbaum, aber vielleicht ein frueherer Commit, der nie gepusht wurde.
+  voraus="$(git rev-list --count '@{upstream}..HEAD' 2>/dev/null || echo 0)"
+  if [ "${voraus:-0}" -eq 0 ]; then
+    echo "Keine Aenderungen am Zustand."
+    exit 0
+  fi
+else
+  git commit -q -m "$nachricht" || exit 1
 fi
-git commit -q -m "$nachricht" || exit 1
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

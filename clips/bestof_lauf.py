@@ -8,12 +8,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
 from clips import bestof, ntfy, sprachmodell, vorschlag, youtube, zustand
 from clips import moment as moment_modul
+from clips.bauen import DownloadFehler
 from clips.config import Config, Streamer, load_config
 from clips.signatur import ranking_url
 from clips.suche import CONFIG_PFAD
@@ -24,11 +26,24 @@ MAX_VIDEOS = 3  # so viele Quellvideos je Streamer und Lauf
 MAX_ANALYSEN = 10  # so viele Segmente (nach Heatmap) werden je Video analysiert
 PROJEKT = Path(__file__).resolve().parent.parent
 STANDARD_ENV = Path(r"C:\Users\gunna\projects\streamer-clips\.env")
+MAX_FEHLVERSUCHE = 3  # technische Fehler: so oft bleibt ein Video offen, danach ungeeignet
+NACHFASS_PAUSE_S = 20.0  # Pause vor dem zweiten Bewertungsdurchgang fuer fehlende Segmente
 ENV_PFLICHT = ("NTFY_KANAL", "FREIGABE_SECRET", "WORKER_URL")
 
 
 class PushFehler(RuntimeError):
     pass
+
+
+class AnalyseFehler(RuntimeError):
+    """Zu wenige Segmente liessen sich analysieren (Download, Upload, Erkennung): technisch, nicht inhaltlich."""
+
+
+def bewerten_best_of(clips: list[dict], modelle: list[str], schluessel: str | None):
+    """Bewertung der Best-of-Segmente mit dem fuer YouTube neutralen Prompt."""
+    return moment_modul.bewerten(
+        clips, modelle, schluessel, name=clips[0].get("streamer", ""), quelle="youtube"
+    )
 
 
 def lauf(
@@ -39,6 +54,7 @@ def lauf(
     hinweis: Callable[[str, str], None],
     *, ordner: Path = Path("."), zerlegen_fn=None,
     titel_fn: Callable[[str, str], str | None] | None = None,
+    nachfass_pause_s: float = NACHFASS_PAUSE_S, schlafen=time.sleep,
 ) -> Zustand:
     """Je Streamer mit quelle_heute == "bestof" hoechstens ein Ranking aus einem Best-of-Video."""
     heute = tag(now)
@@ -88,14 +104,30 @@ def lauf(
                     grund = "Kanal nicht erreichbar"
                 break
             versucht.add(video_id)
-            if video_id not in z.bestof:
+            alt = z.bestof.get(video_id)
+            if alt is None or not alt.get("segmente"):
+                # Neu oder nur ein Platzhalter nach einem gescheiterten Zerlegen.
                 try:
-                    z.bestof[video_id] = zerlegen(video_id, s.login, ordner, now)
-                except YoutubeFehler:
-                    grund = "Zerlegen des Videos fehlgeschlagen"
+                    neu = zerlegen(video_id, s.login, ordner, now)
+                except (YoutubeFehler, DownloadFehler):
+                    platzhalter = alt or {
+                        "titel": "", "kanal": "", "hochgeladen": "", "login": s.login,
+                        "status": "offen", "segmente": [], "erstellt": now.isoformat(),
+                    }
+                    z.bestof[video_id] = platzhalter
+                    grund = f"Zerlegen des Videos fehlgeschlagen, {_fehlversuch(platzhalter)}"
                     continue
+                if alt and alt.get("fehlversuche"):
+                    neu["fehlversuche"] = alt["fehlversuche"]
+                z.bestof[video_id] = neu
             eintrag = z.bestof[video_id]
-            ergebnis = _auswahl(eintrag, video_id, s, z, analysieren, bewerten)
+            try:
+                ergebnis = _auswahl(
+                    eintrag, video_id, s, z, analysieren, bewerten, nachfass_pause_s, schlafen
+                )
+            except AnalyseFehler:
+                grund = f"Analysen technisch fehlgeschlagen, {_fehlversuch(eintrag)}"
+                continue
             if ergebnis is None:
                 eintrag["status"] = "ungeeignet"
                 grund = "kein Video mit fuenf passenden Segmenten"
@@ -135,6 +167,16 @@ def lauf(
     return z
 
 
+def _fehlversuch(eintrag: dict) -> str:
+    """Zaehlt einen technischen Fehlversuch; ab MAX_FEHLVERSUCHE gilt das Video als ungeeignet."""
+    n = eintrag.get("fehlversuche", 0) + 1
+    eintrag["fehlversuche"] = n
+    if n >= MAX_FEHLVERSUCHE:
+        eintrag["status"] = "ungeeignet"
+        return f"Fehlversuch {n} von {MAX_FEHLVERSUCHE}, Video jetzt ungeeignet"
+    return f"Fehlversuch {n} von {MAX_FEHLVERSUCHE}, Video bleibt offen"
+
+
 def _versuche_hinweis(hinweis, titel: str, text: str) -> None:
     try:
         hinweis(titel, text)
@@ -142,8 +184,13 @@ def _versuche_hinweis(hinweis, titel: str, text: str) -> None:
         pass
 
 
-def _auswahl(eintrag, video_id, s, z, analysieren, bewerten):
-    """Analysiert die besten Segmente ohne Doppelte und waehlt fuenf plus Ersatz; sonst None."""
+def _auswahl(
+    eintrag, video_id, s, z, analysieren, bewerten,
+    nachfass_pause_s: float = NACHFASS_PAUSE_S, schlafen=time.sleep,
+):
+    """Analysiert die besten Segmente ohne Doppelte und waehlt fuenf plus Ersatz.
+    None, wenn inhaltlich keine Kombination passt (oder zu wenige freie Segmente da sind);
+    AnalyseFehler, wenn nur technische Fehler die Analysen unter fuenf druecken."""
     verwendet = bestof.verwendete_texte(z.bestof)
     belegt = vorschlag.verbraucht(z)
     frei = [seg for seg in eintrag["segmente"] if not bestof.doppelt(seg, verwendet, belegt)]
@@ -159,18 +206,31 @@ def _auswahl(eintrag, video_id, s, z, analysieren, bewerten):
         if a is not None:
             analysen[seg["id"]] = a
     if len(analysen) < bestof.PLAETZE:
+        if len(frei[:MAX_ANALYSEN]) >= bestof.PLAETZE:
+            raise AnalyseFehler(f"{len(analysen)} von {len(frei[:MAX_ANALYSEN])} Segmenten analysiert")
         return None
     clips = [
         {"id": seg["id"], "titel": eintrag["titel"], "dauer": round(seg["ende"] - seg["start"], 2),
          "woerter": bestof.woerter_aus_index(seg.get("woerter", [])), "spitzen": [], "streamer": s.name}
         for seg in frei[:MAX_ANALYSEN] if seg["id"] in analysen
     ]
+    bewertungen = _bewerten_sicher(bewerten, clips)
+    fehlend = [c for c in clips if c["id"] not in (bewertungen or {})]
+    if fehlend:
+        # Teilausfall (z. B. 503 bei einem Modell): die fehlenden Segmente nach einer Pause nochmal.
+        schlafen(nachfass_pause_s)
+        nach = _bewerten_sicher(bewerten, fehlend)
+        if nach:
+            bewertungen = {**(bewertungen or {}), **nach}
+    return bestof.auswaehlen_bestof(bestof.kandidaten(eintrag, video_id, bewertungen, analysen))
+
+
+def _bewerten_sicher(bewerten, clips: list[dict]):
     try:
-        bewertungen = bewerten(clips)
+        return bewerten(clips)
     except Exception as fehler:
         print(f"Bewertung fehlgeschlagen: {type(fehler).__name__}", file=sys.stderr)
-        bewertungen = None
-    return bestof.auswaehlen_bestof(bestof.kandidaten(eintrag, video_id, bewertungen, analysen))
+        return None
 
 
 # ---- Einstieg auf dem PC ----
@@ -235,7 +295,8 @@ def _git(*args: str, ordner: Path | None = None) -> subprocess.CompletedProcess:
 
 
 def zustand_holen(ordner: Path) -> None:
-    """Holt den Zweig zustand in einen eigenen Klon (nur fuer diesen Lauf gedacht)."""
+    """Holt den Zweig zustand in einen eigenen Klon. Ungepushte Commits oder Aenderungen eines
+    frueheren Laufs werden zuerst gepusht (PushFehler, wenn das scheitert), nie verworfen."""
     if not (ordner / ".git").exists():
         url = _git("remote", "get-url", "origin", ordner=PROJEKT).stdout.strip()
         if not url:
@@ -247,6 +308,16 @@ def zustand_holen(ordner: Path) -> None:
         return
     if _git("fetch", "--quiet", "origin", "zustand", ordner=ordner).returncode != 0:
         raise RuntimeError("Holen des Zustand-Zweigs fehlgeschlagen")
+    voraus = _git("rev-list", "--count", "origin/zustand..HEAD", ordner=ordner)
+    offen = _git("status", "--porcelain", ordner=ordner)
+    if voraus.returncode != 0 or offen.returncode != 0:
+        raise RuntimeError("Pruefen des lokalen Zustands fehlgeschlagen")
+    if offen.stdout.strip() or int(voraus.stdout.strip() or 0) > 0:
+        # Ein frueherer Lauf konnte nicht pushen: den Stand zuerst nachreichen (mit Zusammenfuehren),
+        # nie verwerfen. Scheitert das, bricht der Lauf ab und der lokale Stand bleibt liegen.
+        zustand_pushen(ordner, "Zustand nachgereicht (Best-of)")
+        if _git("fetch", "--quiet", "origin", "zustand", ordner=ordner).returncode != 0:
+            raise RuntimeError("Holen des Zustand-Zweigs fehlgeschlagen")
     if _git("reset", "--quiet", "--hard", "origin/zustand", ordner=ordner).returncode != 0:
         raise RuntimeError("Zuruecksetzen auf den Zustand-Zweig fehlgeschlagen")
 
@@ -259,7 +330,23 @@ def zustand_ordner() -> Path:
     return Path(basis) / "streamer-clips" / "zustand"
 
 
+def log_umleiten(ordner: Path) -> None:
+    """Leitet stdout und stderr (auch die von Kindprozessen wie git) in ordner/bestof-<datum>.log um,
+    UTF-8, angehaengt. Fuer die geplante Aufgabe: PowerShell sieht die Ausgabe dann nie."""
+    ordner = Path(ordner)
+    ordner.mkdir(parents=True, exist_ok=True)
+    datei = open(ordner / f"bestof-{datetime.now():%Y-%m-%d}.log", "a", encoding="utf-8", buffering=1)
+    for strom in (sys.stdout, sys.stderr):
+        if strom is not None:
+            strom.flush()
+    os.dup2(datei.fileno(), 1)
+    os.dup2(datei.fileno(), 2)
+    sys.stdout = sys.stderr = datei
+
+
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--log":
+        log_umleiten(Path(sys.argv[2]))
     env_laden()
     os.environ.setdefault("GITHUB_REPOSITORY", "gunnarmech/streamer-clips")
     fehlt = [n for n in ENV_PFLICHT if not os.environ.get(n)]
@@ -283,7 +370,11 @@ def main() -> None:
         zustand_holen(ordner)
     except Exception as fehler:
         print(f"{type(fehler).__name__}: {fehler}", file=sys.stderr)
-        _versuche_hinweis(hinweis, "Best-of-Vorschlag ausgelassen", "Zustand konnte nicht geholt werden")
+        text = (
+            "Ungepushter Zustand liegt noch lokal, Lauf abgebrochen"
+            if isinstance(fehler, PushFehler) else "Zustand konnte nicht geholt werden"
+        )
+        _versuche_hinweis(hinweis, "Best-of-Vorschlag ausgelassen", text)
         raise SystemExit(1)
     if not bash_pfad():
         _versuche_hinweis(hinweis, "Best-of-Vorschlag ausgelassen", "bash (Git-Bash) fehlt, Push waere nicht moeglich")
@@ -297,9 +388,7 @@ def main() -> None:
             lauf(
                 cfg, z, now, youtube,
                 lambda seg, vid: bestof.analysieren(seg, vid, Path(tmp), repo),
-                lambda clips: moment_modul.bewerten(
-                    clips, cfg.llm_modelle, schluessel, name=clips[0].get("streamer", "")
-                ),
+                lambda clips: bewerten_best_of(clips, cfg.llm_modelle, schluessel),
                 melden, hinweis,
                 ordner=Path(tmp),
                 titel_fn=lambda t, n: sprachmodell.bestof_titel(t, n, cfg.llm_modelle, schluessel),

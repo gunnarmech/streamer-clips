@@ -662,3 +662,48 @@ def test_lauf_dauerpruefung_kurz_toleranz_und_untergrenze(tmp_path):
 def test_lauf_ohne_min_gesamt_bleibt_61(tmp_path):
     z = Spuren(dauer=40.0).lauf(zustand(), tmp_path)
     assert z.rankings["r1"]["status"] == "fehler"
+
+
+def test_hinweis_passt_nicht_nennt_echte_untergrenze(tmp_path):
+    s = Spuren(bauen_fehler=ranking.AuswahlPasstNicht("x"))
+    z = Zustand(rankings={"r1": dict(ranking_dict(), min_gesamt=30.0)})
+    s.lauf(z, tmp_path)
+    assert s.hinweise[-1][1] == "Auswahl passt nicht in 30 bis 90 s, anderen Ersatz wählen"
+
+
+def test_hinweis_dauer_ausserhalb_nennt_echte_untergrenze(tmp_path):
+    s = Spuren(dauer=20.0)
+    z = Zustand(rankings={"r1": dict(ranking_dict(), min_gesamt=30.0)})
+    s.lauf(z, tmp_path)
+    assert "ausserhalb von 30 bis 90 s" in s.hinweise[-1][1]
+
+
+def test_auswahl_passt_nicht_meldung_nennt_untergrenze(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch, 8.0)
+    _stub_asset(monkeypatch)
+    r = _kurz_ranking(30.0)
+    r["plaetze"] = [dict(k, dauer=2.0, start=0.0, ende=2.0, reaktion_ende=2.0) for k in r["plaetze"]]
+    with pytest.raises(ranking.AuswahlPasstNicht, match="30 bis 90 s"):
+        teile_bauen(_auswahl_bestof(), r, tmp_path)
+
+
+def test_altes_ranking_mit_asset_im_release_clips_bleibt_ladbar(tmp_path, monkeypatch):
+    """Rankings von vor dem Release `bestof` tragen ihre URL: der Tag ist egal, geladen wird die URL."""
+    _stub_laden(monkeypatch, 30.0)
+    geladen = []
+    monkeypatch.setattr(ranking, "_asset_laden", lambda url, ziel, *a, **k: (geladen.append(url), Path(ziel).write_bytes(b"x")))
+    r = _bestof_ranking()
+    r["plaetze"] = [dict(k, asset_url=f"https://github.com/o/r/releases/download/clips/{k['id']}.mp4")
+                    for k in r["plaetze"]]
+    teile_bauen(_auswahl_bestof(), r, tmp_path)
+    assert all("/download/clips/" in u for u in geladen) and len(geladen) == 5
+
+
+def test_teile_bauen_kurzmodus_verlaengert_bis_zum_material(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch, 30.0)
+    _stub_asset(monkeypatch)
+    r = _kurz_ranking(30.0)
+    r["plaetze"] = [dict(k, dauer=30.0, start=10.0, ende=15.0, kontext_start=10.0, reaktion_ende=15.0)
+                    for k in r["plaetze"]]
+    teile = teile_bauen(_auswahl_bestof(), r, tmp_path)
+    assert sum(t.ende - t.start for t in teile) == pytest.approx(61.5, abs=1e-3)

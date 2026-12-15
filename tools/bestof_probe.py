@@ -9,6 +9,7 @@ die Probe mit Rueckfallgrenzen und dem Rueckfalltitel. Der Schluessel wird nie a
 
 import argparse
 import shutil
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -21,8 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from beispiele import _ffmpeg_auf_pfad  # noqa: E402
 import kontaktbogen  # noqa: E402
-from clips import bestof, bestof_lauf, ranking, ranking_render, sprachmodell, vorschlag, youtube  # noqa: E402
-from clips import moment as moment_modul  # noqa: E402
+from clips import bestof, bestof_lauf, ranking, ranking_render, sprachmodell, vorschlag  # noqa: E402
 from clips.config import load_config  # noqa: E402
 from clips.suche import CONFIG_PFAD  # noqa: E402
 from clips.zustand import Zustand  # noqa: E402
@@ -47,7 +47,7 @@ def lokal_lader(url: str, ziel: Path) -> None:
 
 def platz_zeile(platz: int, k: dict) -> str:
     heat = "kein Heat" if k.get("heat") is None else f"Heat {k['heat']:.3f}"
-    return (f"Platz {platz}: {k['kurztitel']} | Segment {bestof._zeit(k['offset'])}"
+    return (f"Platz {platz}: {k['kurztitel'] or '(ohne Kurztitel)'} | Segment {bestof._zeit(k['offset'])}"
             f" ({k['dauer']:.0f} s) | {heat} | Punkte {k['punkte']}")
 
 
@@ -62,6 +62,7 @@ def bericht(titel: str, plaetze: list[dict], dauer: float, laufzeit: float) -> s
 def probe(
     video_id: str, name: str, ziel: Path, *, zerlegen=None, analysieren=None, bewerten=None,
     titel_fn=None, rendern=None, kontakt=None, teile_bauen=None, uhr=time.monotonic,
+    nachfass_pause_s: float = bestof_lauf.NACHFASS_PAUSE_S,
 ) -> int:
     """Gibt 0 zurueck, wenn ein Ranking-MP4 entstand, sonst 1. Alle Bausteine sind austauschbar."""
     start = uhr()
@@ -87,10 +88,9 @@ def probe(
         schluessel = os.environ.get("OPENROUTER_API_KEY") or None
         modelle = load_config(CONFIG_PFAD).llm_modelle
         if not schluessel:
+            nachfass_pause_s = 0.0  # ohne Schluessel gibt es nichts nachzufragen
             print("Hinweis: kein OPENROUTER_API_KEY, Rueckfallgrenzen und Rueckfalltitel", file=sys.stderr)
-        bewerten = bewerten or (
-            lambda clips: moment_modul.bewerten(clips, modelle, schluessel, name=clips[0].get("streamer", ""))
-        )
+        bewerten = bewerten or (lambda clips: bestof_lauf.bewerten_best_of(clips, modelle, schluessel))
         titel_fn = titel_fn or (lambda t, n: sprachmodell.bestof_titel(t, n, modelle, schluessel))
 
     jetzt = datetime.now(timezone.utc)
@@ -98,7 +98,8 @@ def probe(
         eintrag = zerlegen(video_id, name.lower(), arbeit, jetzt)
         print(f"Video: {eintrag['titel']} ({len(eintrag['segmente'])} Segmente)")
         ergebnis = bestof_lauf._auswahl(
-            eintrag, video_id, SimpleNamespace(name=name), Zustand(), analysieren, bewerten
+            eintrag, video_id, SimpleNamespace(name=name), Zustand(), analysieren, bewerten,
+            nachfass_pause_s,
         )
         if ergebnis is None:
             print("FEHLER: kein Video mit fuenf passenden Segmenten", file=sys.stderr)
@@ -119,8 +120,12 @@ def probe(
         print(f"Ranking-MP4: {mp4}")
         print(f"Kontaktbogen: {bogen}")
         return 0
-    except (youtube.YoutubeFehler, ranking.AuswahlPasstNicht) as fehler:
-        print(f"FEHLER: {fehler}", file=sys.stderr)
+    except bestof_lauf.AnalyseFehler as fehler:
+        print(f"FEHLER: Analysen technisch fehlgeschlagen ({fehler})", file=sys.stderr)
+        return 1
+    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as fehler:
+        # YoutubeFehler, DownloadFehler, AuswahlPasstNicht, ffmpeg und Render: Meldung statt Traceback.
+        print(f"FEHLER: {type(fehler).__name__}: {str(fehler)[:300]}", file=sys.stderr)
         return 1
     finally:
         shutil.rmtree(arbeit, ignore_errors=True)

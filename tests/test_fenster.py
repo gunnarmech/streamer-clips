@@ -1,3 +1,5 @@
+import pytest
+
 from clips.fenster import Grenzen, einpassen, grundfenster
 from clips.moment import Bewertung
 from clips.untertitel import Wort
@@ -101,3 +103,19 @@ def test_einpassen_kuerzt_laengste_plaetze_hinten():
 def test_einpassen_zu_lang_unmoeglich_none():
     gs = [Grenzen(0.0, 21.0, 0.0, 20.0, 30.0)] * 5  # Kern schon 100 s
     assert einpassen(gs) is None
+
+
+def test_einpassen_kurzmodus_nutzt_material_bis_zum_verlaengerungsziel():
+    gs = [Grenzen(10.0, 15.0, 10.0, 15.0, 30.0)] * 5  # 25 s, vorn je 10 s Material
+    # Standard: nur bis knapp ueber die Untergrenze (30 s), das Material bleibt ungenutzt.
+    assert summe(einpassen(gs, min_gesamt=30.0)) == pytest.approx(30.0, abs=1e-3)
+    # Mit Ziel 61,5: bis dorthin, die Untergrenze 30 bleibt die Pruefgrenze.
+    assert summe(einpassen(gs, min_gesamt=30.0, verlaengern_bis=61.5)) == pytest.approx(61.5, abs=1e-3)
+    # Reicht das Material nicht (nur 5 x 2 s hinten), wird es ganz genutzt.
+    knapp = [Grenzen(0.0, 5.0, 0.0, 5.0, 20.0)] * 5
+    assert summe(einpassen(knapp, min_gesamt=30.0, verlaengern_bis=61.5)) == pytest.approx(35.0, abs=1e-3)
+
+
+def test_einpassen_verlaengerungsziel_laesst_untergrenze_gelten():
+    gs = [Grenzen(0.0, 4.0, 0.0, 4.0, 4.0)] * 5
+    assert einpassen(gs, min_gesamt=30.0, verlaengern_bis=61.5) is None

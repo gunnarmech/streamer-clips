@@ -217,3 +217,23 @@ def test_merge_beide_richtungen():
         e = zusammenfuehren(x, y).bestof["v"]
         assert e["status"] == "vorgeschlagen"
         assert {s["id"]: s["verwendet"] for s in e["segmente"]} == {"s1": True, "s2": True, "s3": False}
+
+
+def test_bestof_fehlversuche_max_und_vollstaendiger_eintrag_gewinnt_bei_gleichstand():
+    from clips.zustand import Zustand
+    from clips.zustand_merge import zusammenfuehren
+
+    stub = {"status": "offen", "fehlversuche": 2, "titel": "", "segmente": []}
+    voll = {"status": "offen", "fehlversuche": 1, "titel": "T", "segmente": [{"id": "a", "verwendet": False}]}
+    for eigen, fremd in ((stub, voll), (voll, stub)):
+        e = zusammenfuehren(Zustand(bestof={"V": eigen}), Zustand(bestof={"V": fremd})).bestof["V"]
+        assert e["fehlversuche"] == 2 and e["titel"] == "T" and len(e["segmente"]) == 1
+
+
+def test_bestof_ohne_fehlversuche_bekommt_kein_feld():
+    from clips.zustand import Zustand
+    from clips.zustand_merge import zusammenfuehren
+
+    e = zusammenfuehren(Zustand(bestof={"V": {"status": "offen", "segmente": []}}),
+                        Zustand(bestof={"V": {"status": "offen", "segmente": []}})).bestof["V"]
+    assert "fehlversuche" not in e

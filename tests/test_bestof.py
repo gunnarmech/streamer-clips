@@ -189,6 +189,7 @@ def test_zu_wenig_kandidaten_none():
 
 def test_analysieren_laedt_hoch_und_loescht(tmp_path, monkeypatch):
     hochgeladen = []
+    tags = []
 
     def laden(vid, a, e, ziel, lauf=None):
         Path(ziel).write_bytes(b"video")
@@ -196,6 +197,7 @@ def test_analysieren_laedt_hoch_und_loescht(tmp_path, monkeypatch):
 
     def hoch(pfad, repo, tag="clips"):
         hochgeladen.append((pfad.name, repo))
+        tags.append(tag)
         return f"http://u/{pfad.name}"
 
     class _Lay:
@@ -216,6 +218,8 @@ def test_analysieren_laedt_hoch_und_loescht(tmp_path, monkeypatch):
     assert a["asset_url"] == "http://u/bestof-yt-V-1.mp4"
     assert a["layout"] == {"art": "vollbild", "gesichter": [], "spannen": []}
     assert [n for n, _ in hochgeladen] == ["bestof-yt-V-1.mp4", "bestof-yt-V-1.jpg"]
+    # Eigenes Release: archiv.yml raeumt `clips` nach 4 Tagen auf, `bestof` bleibt liegen.
+    assert tags == ["bestof", "bestof"] and bestof.BESTOF_RELEASE == "bestof"
     assert list(tmp_path.iterdir()) == []
 
 

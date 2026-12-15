@@ -557,3 +557,21 @@ test("ranking-seite-yt-kandidat-zeigt-wiederholungen", async () => {
   assert.match(html, /Ersatz: Ersatz tw \(50 Views\)/);
   assert.doesNotMatch(html, /900 Views/);
 });
+
+// ---- Fixwelle F4: unbewertete Best-of-Plaetze haben einen leeren Kurztitel ----
+
+test("leerer-kurztitel-zeigt-leeres-pflichtfeld-und-gunnar-setzt-ihn", async () => {
+  const r = rankingEintrag();
+  r.plaetze[2].kurztitel = "";
+  r.ersatz[0].kurztitel = "";
+  stubRankings({ r1: r });
+  const sig = await signieren("ranking", "r1", "geheim");
+  const html = await (await worker.fetch(anfrage(`/ranking?id=r1&sig=${sig}`), ENV)).text();
+  assert.match(html, /name="kurz_2" value="" maxlength="32" required/);
+  assert.match(html, /Ersatz: Titel e1/);
+  // Ohne Eingabe wird nicht gerendert, mit Eingabe schon.
+  const leer = await worker.fetch(await rendernAnfrage("r1", gueltigeFelder({ kurz_2: "" })), ENV);
+  assert.equal(leer.status, 400);
+  const a = await auswahlVon(gueltigeFelder({ kurz_2: "Selbst gesetzt" }), { r1: r });
+  assert.deepEqual(a[2], { clip: "c3", kurztitel: "Selbst gesetzt" });
+});

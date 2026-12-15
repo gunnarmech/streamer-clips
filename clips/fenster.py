@@ -11,6 +11,7 @@ WORT_TOLERANZ_S = 1.0  # so weit darf ein Wort den Schnitt nach vorn oder hinten
 ENDE_ZUGABE_S = 2.0  # so weit darf das Ende beim Verlaengern ueber das Grundfenster hinaus
 MAX_TEIL_S = 25.0
 MIN_TEIL_S = 4.0
+MIN_GESAMT_STANDARD = 61.5
 RAND_S = 1e-6  # Zielwerte liegen knapp innerhalb, damit Rundung die Grenzen nicht verletzt
 
 
@@ -99,14 +100,17 @@ def _mindestlaenge(fenster: list[list[float]], grenzen: list[Grenzen]) -> bool:
 
 
 def einpassen(
-    grenzen: list[Grenzen], min_gesamt: float = 61.5, max_gesamt: float = 89.8
+    grenzen: list[Grenzen], min_gesamt: float = MIN_GESAMT_STANDARD, max_gesamt: float = 89.8,
+    verlaengern_bis: float | None = None,
 ) -> list[tuple[float, float]] | None:
+    """verlaengern_bis: Ziel beim Verlaengern (Standard min_gesamt). Im Kurzrueckfall nutzt es das
+    vorhandene Material bis dorthin; min_gesamt bleibt die echte Untergrenze der Pruefung."""
     fenster = [[g.start, g.ende] for g in grenzen]
     if not _mindestlaenge(fenster, grenzen):
         return None
     gesamt = sum(e - s for s, e in fenster)
     if gesamt < min_gesamt:
-        _verlaengern(fenster, grenzen, min_gesamt + RAND_S)
+        _verlaengern(fenster, grenzen, max(min_gesamt, verlaengern_bis or 0.0) + RAND_S)
     elif gesamt > max_gesamt:
         # erst vorn (nie hinter kontext_start, Teil mindestens MIN_TEIL_S), dann hinten
         laengen = [e - s for s, e in fenster]
