@@ -47,3 +47,32 @@ def test_schnitte_parst_showinfo():
         return subprocess.CompletedProcess(cmd, 0, "", err)
 
     assert bestof.schnitte(__import__("pathlib").Path("x.mp4"), lauf=lauf) == [12.48, 40.0]
+
+
+def test_schnitte_ffmpeg_fehler():
+    import pytest
+    from pathlib import Path
+
+    from clips.youtube import YoutubeFehler
+
+    def lauf(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 1, "", "kaputt")
+
+    with pytest.raises(YoutubeFehler, match="kaputt"):
+        bestof.schnitte(Path("x.mp4"), lauf=lauf)
+
+
+def test_schnitte_ohne_ffmpeg(monkeypatch):
+    import pytest
+    from pathlib import Path
+
+    from clips.youtube import YoutubeFehler
+
+    monkeypatch.setattr(bestof.youtube, "ffmpeg_pfad", lambda: None)
+    with pytest.raises(YoutubeFehler, match="ffmpeg"):
+        bestof.schnitte(Path("x.mp4"))
+
+
+def test_segmente_filtert_schnitte_ausserhalb():
+    seg = bestof.segmente([-5, 0, 10, 14, 30, 100, 120], 100, [], [], "VID")
+    assert [(s["start"], s["ende"]) for s in seg] == [(10, 14), (14, 30)]

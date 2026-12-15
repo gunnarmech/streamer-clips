@@ -14,7 +14,7 @@ class YoutubeFehler(RuntimeError):
     pass
 
 
-def _ffmpeg() -> str | None:
+def ffmpeg_pfad() -> str | None:
     try:
         import imageio_ffmpeg
 
@@ -25,7 +25,7 @@ def _ffmpeg() -> str | None:
 
 def _basis() -> list[str]:
     cmd = [sys.executable, "-m", "yt_dlp", "--js-runtimes", "node", "--no-warnings"]
-    ffmpeg = _ffmpeg()
+    ffmpeg = ffmpeg_pfad()
     if ffmpeg:
         cmd += ["--ffmpeg-location", ffmpeg]
     return cmd

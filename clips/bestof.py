@@ -10,17 +10,16 @@ from clips import untertitel, youtube
 from clips.untertitel import Wort
 
 
-def _ffmpeg() -> str:
-    import imageio_ffmpeg
-
-    return imageio_ffmpeg.get_ffmpeg_exe()
-
-
 def schnitte(pfad: Path, schwelle: float = 0.4, lauf=subprocess.run) -> list[float]:
     """Zeitpunkte harter Schnitte (ffmpeg-Szenenerkennung, pts_time aus showinfo)."""
-    cmd = [_ffmpeg(), "-i", str(pfad), "-vf", f"select='gt(scene,{schwelle})',showinfo",
+    ffmpeg = youtube.ffmpeg_pfad()
+    if not ffmpeg:
+        raise youtube.YoutubeFehler("ffmpeg nicht gefunden")
+    cmd = [ffmpeg, "-i", str(pfad), "-vf", f"select='gt(scene,{schwelle})',showinfo",
            "-an", "-f", "null", "-"]
     r = lauf(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise youtube.YoutubeFehler(f"ffmpeg Szenenerkennung fehlgeschlagen: {(r.stderr or '').strip()[-300:]}")
     return [float(m) for m in re.findall(r"pts_time:([\d.]+)", r.stderr or "")]
 
 
@@ -37,7 +36,7 @@ def _heat(start: float, ende: float, heatmap: list[tuple[float, float, float]]) 
 def segmente(schnitte: list[float], dauer: float, woerter: list[Wort],
              heatmap: list[tuple[float, float, float]], video_id: str,
              min_s: float = 4.0, max_s: float = 45.0) -> list[dict]:
-    grenzen = [0.0] + sorted(schnitte) + [dauer]
+    grenzen = [0.0] + sorted(t for t in schnitte if 0 < t < dauer) + [dauer]
     paare = list(zip(grenzen, grenzen[1:]))[1:-1]
     ergebnis = []
     for a, b in paare:
