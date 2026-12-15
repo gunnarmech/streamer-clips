@@ -19,7 +19,7 @@ from clips import youtube  # noqa: E402
 
 def dauer(datei: Path) -> float:
     ausgabe = subprocess.run(
-        [youtube._ffmpeg() or "ffmpeg", "-i", str(datei)],
+        [youtube.ffmpeg_pfad() or "ffmpeg", "-i", str(datei)],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     ).stderr
     m = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", ausgabe)
