@@ -110,6 +110,29 @@ Quelle: in Momente zerlegen, die stärksten wählen, als eigene Top 5 schneiden.
   Sonderfall anzeigen können. Sie nutzt `id`, `titel`, `views` und `thumbnail_url`, dazu
   `kurztitel`, `worum` und `punkte`.
 
+### Entschieden am 15.12. nach dem Nachweis in Actions
+
+GitHub Actions wird von YouTube gesperrt (Lauf 49565853156, "Sign in to confirm you're not a
+bot"). Lokal funktioniert alles: Heatmap mit 100 Punkten, Abschnitt genau 10,00 s. Gunnar hat
+den Vorschlag bestätigt, mit den Worten: "ja es kann auch auf meinem pc laufen". Daraus folgt:
+
+- **Der Best-of-Vorschlag läuft auf Gunnars PC** als geplante Windows-Aufgabe, einmal täglich um
+  14:00 Uhr (Uhrzeit **Entscheidung Claude**, wie bisher `ranking_vorschlag`). Der Ablauf:
+  1. den Zustand-Branch holen;
+  2. zerlegen und auswählen;
+  3. die Abschnitte aller Plätze und Ersatzplätze (bis 8) laden und als Release-Assets
+     hochladen;
+  4. Zustand pushen und per ntfy melden.
+
+  Der PC muss dafür an sein. Ist er es nicht, gibt es an diesem Tag keinen Vorschlag und keinen
+  Fehler.
+- **Gerendert wird weiter in Actions** (`ranking.yml`, ausgelöst über `/rendern`). Best-of-Plätze
+  lädt der Lauf aus dem Release-Asset, nicht von YouTube.
+- Schlüssel liegen lokal in der `.env` des Projekts. `OPENROUTER_API_KEY` trägt Gunnar selbst ein.
+  Claude liest und zeigt keine Schlüssel.
+- Für Best-of entfällt die Best-of-Quelle in `ranking_vorschlag.yml` (Actions). `ranking_quelle`
+  steuert dort nur noch Twitch. Bei `bestof` macht der Actions-Lauf nichts für diesen Streamer.
+
 ## Wie (festgelegt)
 
 - **Index je Quellvideo im Zustand** (neue Datei auf dem Zweig `zustand`, Name im Plan): Video-ID,

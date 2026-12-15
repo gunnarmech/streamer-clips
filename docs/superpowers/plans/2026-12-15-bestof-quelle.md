@@ -218,3 +218,28 @@
   - Der Controller sichtet jeden Kontaktbogen selbst, bevor Gunnar das Video bekommt.
   - Geprüft wird: ein Moment je Platz, kein Sprung in einen anderen Clip, Pointe drin, kein fremdes Logo.
   - Laufzeiten und Befunde kommen in den Ledger.
+
+---
+
+## Änderung nach dem Gate (15.12., gilt vor dem Text der Tasks 4 bis 7)
+
+Task 1 hat gezeigt: YouTube sperrt Actions. Gunnar hat entschieden, dass der Vorschlag auf seinem PC läuft und das Rendern in Actions bleibt (Spec, Abschnitt "Entschieden am 15.12."). Für die folgenden Tasks gilt deshalb:
+
+- **Task 4:** `analysieren(segment, video_id, ordner, repo)` lädt den Abschnitt und lädt ihn **zusätzlich als Release-Asset** `bestof-<id>.mp4` per `speicher.hochladen` hoch. Das Standbild bleibt wie geplant. Das Ergebnis bekommt den Schlüssel `asset_url`. Jeder Kandidat trägt `asset_url`, und `GESPEICHERT` wird um `asset_url` erweitert. Weil `analysieren` für Ersatzplätze genauso läuft, haben alle bis zu 8 Kandidaten ein Asset. Der Test `test_kandidat_hat_asset_url` kommt dazu.
+- **Task 5:** `teile_bauen` lädt Best-of-Plätze **aus `asset_url`** per HTTP (requests, Stream in eine Datei, Zeitlimit 60 s) statt per `youtube.abschnitt_laden`. Ein Fehler wird zu `bauen_modul.DownloadFehler`. Die Tests nutzen eine Fake-Ladefunktion. `test_youtube_platz_laedt_abschnitt` heißt dann `test_bestof_platz_laedt_asset` und prüft, dass `asset_url` geladen wird. Actions braucht für das Rendern kein YouTube.
+- **Task 6:** Der Best-of-Zweig läuft nicht in `vorschlag.lauf` und nicht in Actions, sondern in einem eigenen Einstieg `clips/bestof_lauf.py` (`main()`), lokal auf dem PC:
+  1. Zustand-Branch in einen lokalen Ordner holen. `git worktree` oder Klon unter `%LOCALAPPDATA%\streamer-clips\zustand`, Pfad per `ZUSTAND_DIR`.
+  2. Best-of-Logik wie im Task-6-Text beschrieben.
+  3. `tools/zustand_push.sh` aufrufen. Lokal mit Git-Bash, `bash` muss vorhanden sein, prüfen.
+  4. ntfy-Meldung mit `ranking_url`.
+  
+  Die Umgebung kommt aus der `.env` des Projekts (vorhandene Lesefunktion verwenden, sonst `python-dotenv` nicht neu einführen, sondern einfache Zeilen `NAME=wert`).
+
+  `tools/bestof_aufgabe.ps1 an|aus` legt die geplante Windows-Aufgabe "streamer-clips Best-of" täglich um 14:00 an beziehungsweise entfernt sie. Sie ruft die Python-Umgebung des Hauptordners (`C:\Users\gunna\projects\streamer-clips\.venv`) mit `-m clips.bestof_lauf` im Projektordner auf. Logs gehen nach `%LOCALAPPDATA%\streamer-clips\logs\bestof-<datum>.log`. Die Aufgabe startet nur, wenn ein Benutzer angemeldet ist, und holt einen verpassten Start nach (StartWhenAvailable).
+
+  `vorschlag.lauf` in Actions überspringt Streamer, für die `quelle_heute` den Wert `bestof` liefert. `quelle_heute` bleibt wie geplant. Der lokale Lauf macht nur dann etwas, wenn `quelle_heute == "bestof"` ist.
+
+  Die Tests für den Lauf (`test_bestof_lauf_schreibt_ranking`, `test_bestof_ungeeignet_naechstes_video`, `test_bestof_alles_verbraucht_hinweis`) richten sich gegen eine Funktion `bestof_lauf.lauf(cfg, z, now, youtube_modul, analysieren, bewerten, melden, hinweis)` mit Fakes. Dazu kommt `test_actions_lauf_ueberspringt_bestof` in `tests/test_vorschlag.py`.
+
+  Der Push-Auslöser im `youtube_probe.yml` aus Task 1 wird entfernt, die Probe bleibt per `workflow_dispatch`.
+- **Task 7:** Die Probe läuft wie geplant lokal. Danach legt Claude die geplante Aufgabe an (`tools/bestof_aufgabe.ps1 an`) und startet sie einmal von Hand (`Start-ScheduledTask`). Erwartet werden ein echter Vorschlag auf der Worker-Seite und ein Render-Lauf in Actions aus den Assets. Gunnar beurteilt das Video erst, nachdem Claude den Kontaktbogen selbst gesichtet hat.
