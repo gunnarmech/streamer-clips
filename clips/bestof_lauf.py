@@ -100,14 +100,14 @@ def lauf(
                 eintrag["status"] = "ungeeignet"
                 grund = "kein Video mit fuenf passenden Segmenten"
                 continue
-            plaetze, ersatz = ergebnis
+            plaetze, ersatz, min_gesamt = ergebnis
             eintrag["status"] = "vorgeschlagen"
             titel = (titel_fn(eintrag["titel"], s.name) if titel_fn else None) or f"Top 5 {s.name} Momente"
             ranking_id = f"{s.login}-{heute}"
             ranking = {
                 "login": s.login, "format": "bestof", "titel": titel, "teil": 1, "jahr": None,
                 "status": "vorgeschlagen", "quelle": "bestof", "video": video_id,
-                "erstellt": now.isoformat(),
+                "erstellt": now.isoformat(), "min_gesamt": min_gesamt,
                 "plaetze": [vorschlag._gespeichert(k) for k in plaetze],
                 "ersatz": [vorschlag._gespeichert(k) for k in ersatz],
             }

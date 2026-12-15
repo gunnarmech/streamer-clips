@@ -162,7 +162,7 @@ def teile_bauen(auswahl: list[dict], ranking: dict, ordner: Path, lader=None) ->
             reaktion_ende=min(k["reaktion_ende"], echt), dauer=echt,
         ))
         geladen.append((pfad, woerter))
-    fenster = einpassen(grenzen)
+    fenster = einpassen(grenzen, min_gesamt=ranking.get("min_gesamt", 61.5))
     if fenster is None:
         raise AuswahlPasstNicht("Fenster passen nicht auf 61 bis 90 s")
     teile: list[Teil] = []
@@ -264,11 +264,12 @@ def lauf(
     try:
         try:
             dauer = rendern(teile_bauen(auswahl, r), r["titel"], ziel)
-            if not MIN_GESAMT <= dauer <= MAX_GESAMT:
+            untergrenze = r["min_gesamt"] - 0.5 if r.get("min_gesamt") else MIN_GESAMT
+            if not untergrenze <= dauer <= MAX_GESAMT:
                 zurueck("fehler")
                 sagen(
                     f"Ranking fehlgeschlagen: {ranking_id}",
-                    f"Dauer {dauer:.0f} s liegt ausserhalb von 61 bis 90 s",
+                    f"Dauer {dauer:.0f} s liegt ausserhalb von {untergrenze + 0.5 if untergrenze != MIN_GESAMT else 61:.0f} bis 90 s",
                 )
                 return z
             url = hochladen(ziel)

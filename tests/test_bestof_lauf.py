@@ -100,6 +100,7 @@ def test_bestof_lauf_schreibt_ranking():
     z = ausfuehren(rufe, yt, titel=lambda t, n: "Top 5 Trymacs Lost Momente")
     r = z.rankings["trymacs-2026-12-15"]
     assert r["quelle"] == "bestof" and r["video"] == "V1" and r["status"] == "vorgeschlagen"
+    assert r["min_gesamt"] == 61.5
     assert r["login"] == "trymacs" and r["titel"] == "Top 5 Trymacs Lost Momente"
     assert len(r["plaetze"]) == 5 and len(r["ersatz"]) == 3
     assert all(k["quelle"] == "youtube" and k["video"] == "V1" for k in r["plaetze"])

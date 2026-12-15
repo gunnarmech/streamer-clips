@@ -103,10 +103,11 @@ def probe(
         if ergebnis is None:
             print("FEHLER: kein Video mit fuenf passenden Segmenten", file=sys.stderr)
             return 1
-        plaetze, ersatz = ergebnis
+        plaetze, ersatz, min_gesamt = ergebnis
         titel = titel_fn(eintrag["titel"], name) or f"Top 5 {name} Momente"
         r = {
             "login": name.lower(), "titel": titel, "status": "vorgeschlagen",
+            "min_gesamt": min_gesamt,
             "plaetze": [vorschlag._gespeichert(k) for k in plaetze],
             "ersatz": [vorschlag._gespeichert(k) for k in ersatz],
         }

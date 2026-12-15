@@ -18,6 +18,8 @@ DOPPELT_WOERTER = 6  # so viele Woerter am Stueck gelten als dasselbe Segment
 SUCHE_MAX = 12  # unter so vielen Kandidaten werden Fuenferkombinationen gesucht
 PLAETZE = 5
 MAX_ERSATZ = 3
+MIN_GESAMT_STANDARD = 61.5  # wie fenster.einpassen
+BESTOF_MIN_KURZ = 30.0  # Untergrenze der Gesamtlaenge, wenn keine Kombination 61,5 s erreicht
 RUECKFALL_MAX_S = 25.0  # ohne Bewertung wird hinten auf so viele Sekunden gekuerzt
 
 
@@ -180,25 +182,29 @@ def _rang(k: dict) -> tuple:
     return (-(k.get("heat") or 0), -k["punkte"])
 
 
-def auswaehlen_bestof(kandidaten: list[dict]) -> tuple[list[dict], list[dict]] | None:
-    """Fuenf passende Segmente plus Ersatz; Plaetze aufsteigend (Index 0 ist Platz 5). Keine Punkteschwelle."""
+def auswaehlen_bestof(kandidaten: list[dict]) -> tuple[list[dict], list[dict], float] | None:
+    """Fuenf passende Segmente plus Ersatz und die genutzte Untergrenze der Gesamtlaenge;
+    Plaetze aufsteigend (Index 0 ist Platz 5). Keine Punkteschwelle. Passt keine Kombination auf
+    61,5 bis 89,8 s, wird in derselben Reihenfolge mit BESTOF_MIN_KURZ als Untergrenze gesucht."""
     pool = sorted(kandidaten, key=_rang)
     if len(pool) < PLAETZE:
         return None
     suche = pool[:SUCHE_MAX]
-    for kombi in sorted(
+    kombis = sorted(
         combinations(range(len(suche)), PLAETZE),
         key=lambda c: (tuple(map(sum, zip(*(_rang(suche[i]) for i in c)))), c),
-    ):
-        grenzen = [
-            Grenzen(k["start"], k["ende"], k["kontext_start"], k["reaktion_ende"], k["dauer"])
-            for k in (suche[i] for i in kombi)
-        ]
-        if einpassen(grenzen) is None:
-            continue
-        plaetze = sorted((suche[i] for i in kombi), key=_rang, reverse=True)
-        ersatz = [k for i, k in enumerate(pool) if i not in kombi][:MAX_ERSATZ]
-        return plaetze, ersatz
+    )
+    for min_gesamt in (MIN_GESAMT_STANDARD, BESTOF_MIN_KURZ):
+        for kombi in kombis:
+            grenzen = [
+                Grenzen(k["start"], k["ende"], k["kontext_start"], k["reaktion_ende"], k["dauer"])
+                for k in (suche[i] for i in kombi)
+            ]
+            if einpassen(grenzen, min_gesamt=min_gesamt) is None:
+                continue
+            plaetze = sorted((suche[i] for i in kombi), key=_rang, reverse=True)
+            ersatz = [k for i, k in enumerate(pool) if i not in kombi][:MAX_ERSATZ]
+            return plaetze, ersatz, min_gesamt
     return None
 
 

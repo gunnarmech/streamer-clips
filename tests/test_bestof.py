@@ -129,14 +129,14 @@ def test_woerter_aus_index():
 
 def test_rang_nach_heat_dann_punkte():
     k = _kand(7, [0.5, 0.9, 0.9, 0.1, 0.3, 0.2, 0.4], punkte=[5, 3, 8, 5, 5, 5, 5])
-    plaetze, ersatz = bestof.auswaehlen_bestof(k)
+    plaetze, ersatz, min_gesamt = bestof.auswaehlen_bestof(k)
     assert plaetze[-1]["id"] == "yt-V-2"  # gleicher heat, mehr Punkte
     assert plaetze[-2]["id"] == "yt-V-1"
 
 
 def test_ohne_heatmap_nach_punkten():
     k = _kand(7, [None] * 7, punkte=[1, 9, 2, 8, 3, 7, 4])
-    plaetze, ersatz = bestof.auswaehlen_bestof(k)
+    plaetze, ersatz, min_gesamt = bestof.auswaehlen_bestof(k)
     assert plaetze[-1]["punkte"] == 9
     assert [p["punkte"] for p in plaetze] == sorted(p["punkte"] for p in plaetze)
     assert all(p["heat"] is None for p in plaetze)
@@ -176,7 +176,7 @@ def test_schwelle_gilt_nicht():
 
 def test_plaetze_aufsteigend_platz1_hoechster_heat():
     k = _kand(9, [0.1 * i for i in range(1, 10)])
-    plaetze, ersatz = bestof.auswaehlen_bestof(k)
+    plaetze, ersatz, min_gesamt = bestof.auswaehlen_bestof(k)
     heats = [p["heat"] for p in plaetze]
     assert heats == sorted(heats) and len(plaetze) == 5
     assert plaetze[-1]["heat"] == 0.9
@@ -258,3 +258,26 @@ def test_analysieren_eigene_hochladen_funktion(tmp_path, monkeypatch):
     assert a["asset_url"] == "lokal/bestof-yt-V-1.mp4"
     assert a["thumbnail_url"] == "lokal/bestof-yt-V-1.jpg"
     assert aufrufe == [("bestof-yt-V-1.mp4", "o/r"), ("bestof-yt-V-1.jpg", "o/r")]
+
+
+def _kurz_kandidaten(n, dauer, heat0=0.9):
+    segs = [_seg(i, round(heat0 - 0.05 * i, 2), 0.0, dauer) for i in range(n)]
+    analysen = {s["id"]: ANALYSE for s in segs}
+    return bestof.kandidaten(dict(EINTRAG, segmente=segs), "V", None, analysen)
+
+
+def test_auswahl_kurz_rueckfall():
+    k = _kurz_kandidaten(5, 8.0)
+    plaetze, ersatz, min_gesamt = bestof.auswaehlen_bestof(k)
+    assert min_gesamt == bestof.BESTOF_MIN_KURZ == 30.0
+    assert len(plaetze) == 5
+
+
+def test_auswahl_lang_bevorzugt():
+    k = _kurz_kandidaten(5, 15.0)
+    plaetze, ersatz, min_gesamt = bestof.auswaehlen_bestof(k)
+    assert min_gesamt == 61.5
+
+
+def test_auswahl_unter_kurzgrenze_none():
+    assert bestof.auswaehlen_bestof(_kurz_kandidaten(5, 5.0)) is None

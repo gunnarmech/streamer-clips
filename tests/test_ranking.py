@@ -621,3 +621,44 @@ def test_bestof_platz_nutzt_eigenen_lader(tmp_path, monkeypatch):
     teile = teile_bauen(_auswahl_bestof(), _bestof_ranking(), tmp_path, lader=lader)
     assert sorted(geladen) == [f"https://x/yt-v1-{i}000.mp4" for i in range(1, 6)]
     assert len(teile) == 5
+
+
+def _kurz_ranking(min_gesamt=None):
+    r = _bestof_ranking()
+    r["plaetze"] = [dict(k, dauer=8.0, start=0.0, ende=8.0, kontext_start=0.0, reaktion_ende=8.0)
+                    for k in r["plaetze"]]
+    if min_gesamt is not None:
+        r["min_gesamt"] = min_gesamt
+    return r
+
+
+def _stub_asset(monkeypatch):
+    monkeypatch.setattr(ranking, "_asset_laden", lambda url, ziel, *a, **k: Path(ziel).write_bytes(b"x"))
+
+
+def test_teile_bauen_nutzt_min_gesamt(tmp_path, monkeypatch):
+    _stub_laden(monkeypatch, 8.0)
+    _stub_asset(monkeypatch)
+    teile = teile_bauen(_auswahl_bestof(), _kurz_ranking(30.0), tmp_path)
+    assert sum(t.ende - t.start for t in teile) == pytest.approx(40.0)
+    with pytest.raises(ranking.AuswahlPasstNicht):
+        teile_bauen(_auswahl_bestof(), _kurz_ranking(), tmp_path)
+
+
+def test_lauf_dauerpruefung_kurz(tmp_path):
+    z = zustand()
+    z.rankings["r1"]["min_gesamt"] = 30.0
+    z = Spuren(dauer=40.0).lauf(z, tmp_path)
+    assert z.rankings["r1"]["status"] == "fertig"
+
+
+def test_lauf_dauerpruefung_kurz_toleranz_und_untergrenze(tmp_path):
+    for dauer, status in ((29.5, "fertig"), (29.0, "fehler")):
+        z = zustand()
+        z.rankings["r1"]["min_gesamt"] = 30.0
+        assert Spuren(dauer=dauer).lauf(z, tmp_path).rankings["r1"]["status"] == status
+
+
+def test_lauf_ohne_min_gesamt_bleibt_61(tmp_path):
+    z = Spuren(dauer=40.0).lauf(zustand(), tmp_path)
+    assert z.rankings["r1"]["status"] == "fehler"
