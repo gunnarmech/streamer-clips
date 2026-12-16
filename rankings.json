@@ -371,5 +371,213 @@
     "teil": 1,
     "titel": "Top 5 Trymacs: Die verlorenen Momente 2020!",
     "video": "vdiCpcDwUfo"
+  },
+  "trymacs-2026-12-16": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-479567.mp4",
+        "dauer": 11.83,
+        "ende": 11.83,
+        "heat": 0.1874,
+        "id": "yt-Vca7FslbdSU-479567",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Sechster Torwart",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 8.3,
+        "offset": 479.57,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 11.8,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-479567.jpg",
+        "titel": "Best of Trymacs | FIFA 21 | Try not to LAUGH 😂=🚫 ab 07:59",
+        "video": "Vca7FslbdSU",
+        "views": 187,
+        "worum": "Zwei Leute zählen Torwarte auf und erwähnen einen sechsten."
+      }
+    ],
+    "erstellt": "2026-12-16T13:00:05.127408+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 30.0,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-640000.mp4",
+        "dauer": 17.02,
+        "ende": 17.0,
+        "heat": 0.2021,
+        "id": "yt-Vca7FslbdSU-640000",
+        "kategorie": null,
+        "kontext_start": 1.5,
+        "kurztitel": "Das Bambilé-Rätsel",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1075,
+              382,
+              123,
+              157
+            ]
+          ],
+          "spannen": [
+            [
+              270,
+              578
+            ]
+          ]
+        },
+        "moment": 13.8,
+        "offset": 640.0,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 16.0,
+        "start": 1.48,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-640000.jpg",
+        "titel": "Best of Trymacs | FIFA 21 | Try not to LAUGH 😂=🚫 ab 10:40",
+        "video": "Vca7FslbdSU",
+        "views": 202,
+        "worum": "Trymacs fragt verwirrt nach „Die Bambille“, nachdem er sich übers Ohr gezogen fühlt."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-9767.mp4",
+        "dauer": 7.61,
+        "ende": 5.27,
+        "heat": 0.2451,
+        "id": "yt-Vca7FslbdSU-9767",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Riegel auf dem Klo",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 1.7,
+        "offset": 9.77,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 4.0,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-9767.jpg",
+        "titel": "Best of Trymacs | FIFA 21 | Try not to LAUGH 😂=🚫 ab 00:09",
+        "video": "Vca7FslbdSU",
+        "views": 245,
+        "worum": "Trymacs erzählt, dass er auf der Toilette einen Riegel isst."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-31550.mp4",
+        "dauer": 17.5,
+        "ende": 10.15,
+        "heat": 0.2493,
+        "id": "yt-Vca7FslbdSU-31550",
+        "kategorie": "lost",
+        "kontext_start": 0.1,
+        "kurztitel": "Messin statt Messi",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 7.2,
+        "offset": 31.55,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 9.0,
+        "start": 0.09,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-31550.jpg",
+        "titel": "Best of Trymacs | FIFA 21 | Try not to LAUGH 😂=🚫 ab 00:31",
+        "video": "Vca7FslbdSU",
+        "views": 249,
+        "worum": "Trymacs weiß nicht, ob „Messin“ und „Ronaldinho“ echte Namen sind."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-305267.mp4",
+        "dauer": 8.01,
+        "ende": 6.63,
+        "heat": 0.3497,
+        "id": "yt-Vca7FslbdSU-305267",
+        "kategorie": null,
+        "kontext_start": 1.8,
+        "kurztitel": "Bambilé für 77k",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              679,
+              157,
+              375,
+              497
+            ]
+          ],
+          "spannen": [
+            [
+              69,
+              661
+            ]
+          ]
+        },
+        "moment": 3.0,
+        "offset": 305.27,
+        "punkte": 8,
+        "quelle": "youtube",
+        "reaktion_ende": 5.5,
+        "start": 1.75,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-305267.jpg",
+        "titel": "Best of Trymacs | FIFA 21 | Try not to LAUGH 😂=🚫 ab 05:05",
+        "video": "Vca7FslbdSU",
+        "views": 350,
+        "worum": "Trymacs ist schockiert, dass eine FIFA-Karte 77.000 wert ist."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-297267.mp4",
+        "dauer": 8.0,
+        "ende": 2.5,
+        "heat": 0.6116,
+        "id": "yt-Vca7FslbdSU-297267",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Bambilé Moment",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              700,
+              153,
+              374,
+              494
+            ]
+          ],
+          "spannen": [
+            [
+              74,
+              664
+            ]
+          ]
+        },
+        "moment": 0.7,
+        "offset": 297.27,
+        "punkte": 4,
+        "quelle": "youtube",
+        "reaktion_ende": 1.5,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-Vca7FslbdSU-297267.jpg",
+        "titel": "Best of Trymacs | FIFA 21 | Try not to LAUGH 😂=🚫 ab 04:57",
+        "video": "Vca7FslbdSU",
+        "views": 612,
+        "worum": "Trymacs sagt mehrmals amüsiert „der Bambilé“."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs Momente, die dich zum Lachen bringen 😂",
+    "video": "Vca7FslbdSU"
   }
 }
