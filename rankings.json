@@ -579,5 +579,289 @@
     "teil": 1,
     "titel": "Top 5 Trymacs Momente, die dich zum Lachen bringen 😂",
     "video": "Vca7FslbdSU"
+  },
+  "trymacs-2026-12-17": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-383533.mp4",
+        "dauer": 15.34,
+        "ende": 15.34,
+        "heat": 0.3265,
+        "id": "yt-JcuQIWkkv_k-383533",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Münz Gerede ohne Sinn",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              737,
+              123,
+              274,
+              351
+            ]
+          ],
+          "spannen": [
+            [
+              121,
+              548
+            ]
+          ]
+        },
+        "moment": 0.2,
+        "offset": 383.53,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 15.3,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-383533.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 2.0 | Try not to LAUGH 😂=🚫 ab 06:23",
+        "video": "JcuQIWkkv_k",
+        "views": 326,
+        "worum": "Trymacs redet wirr über Coins und eine FIFA-Karte, ohne klaren Höhepunkt."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-460483.mp4",
+        "dauer": 4.09,
+        "ende": 4.09,
+        "heat": 0.3262,
+        "id": "yt-JcuQIWkkv_k-460483",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              615,
+              189,
+              313,
+              404
+            ]
+          ],
+          "spannen": [
+            [
+              114,
+              618
+            ]
+          ]
+        },
+        "moment": 4.09,
+        "offset": 460.48,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 4.09,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-460483.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 2.0 | Try not to LAUGH 😂=🚫 ab 07:40",
+        "video": "JcuQIWkkv_k",
+        "views": 326,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-276700.mp4",
+        "dauer": 14.35,
+        "ende": 14.35,
+        "heat": 0.3261,
+        "id": "yt-JcuQIWkkv_k-276700",
+        "kategorie": "fails",
+        "kontext_start": 3.2,
+        "kurztitel": "Falsch ausgestiegen",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1109,
+              420,
+              110,
+              145
+            ]
+          ],
+          "spannen": [
+            [
+              339,
+              569
+            ]
+          ]
+        },
+        "moment": 10.5,
+        "offset": 276.7,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 14.3,
+        "start": 3.2,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-276700.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 2.0 | Try not to LAUGH 😂=🚫 ab 04:36",
+        "video": "JcuQIWkkv_k",
+        "views": 326,
+        "worum": "Trymacs erzählt, wie er aus einem Fahrzeug ausgestiegen ist und direkt versagt hat."
+      }
+    ],
+    "erstellt": "2026-12-17T13:00:04.325794+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 61.5,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-693683.mp4",
+        "dauer": 18.0,
+        "ende": 11.81,
+        "heat": 0.3327,
+        "id": "yt-JcuQIWkkv_k-693683",
+        "kategorie": "lost",
+        "kontext_start": 0.5,
+        "kurztitel": "Ralf kehrt zurück",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 7.2,
+        "offset": 693.68,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 10.0,
+        "start": 0.5,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-693683.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 2.0 | Try not to LAUGH 😂=🚫 ab 11:33",
+        "video": "JcuQIWkkv_k",
+        "views": 333,
+        "worum": "Beim FIFA-Spiel kommentiert Trymacs ein kurioses Tor, bei dem 'Ralf' vom Posten zurück ins Spiel klatscht."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-557467.mp4",
+        "dauer": 12.16,
+        "ende": 12.16,
+        "heat": 0.3759,
+        "id": "yt-JcuQIWkkv_k-557467",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1064,
+              430,
+              118,
+              152
+            ]
+          ],
+          "spannen": [
+            [
+              110,
+              620
+            ]
+          ]
+        },
+        "moment": 12.16,
+        "offset": 557.47,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 12.16,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-557467.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 2.0 | Try not to LAUGH 😂=🚫 ab 09:17",
+        "video": "JcuQIWkkv_k",
+        "views": 376,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-351483.mp4",
+        "dauer": 32.05,
+        "ende": 29.48,
+        "heat": 0.4126,
+        "id": "yt-JcuQIWkkv_k-351483",
+        "kategorie": "rage",
+        "kontext_start": 12.6,
+        "kurztitel": "10.000 Euro verbrannt",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 22.0,
+        "offset": 351.48,
+        "punkte": 8,
+        "quelle": "youtube",
+        "reaktion_ende": 28.0,
+        "start": 12.55,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-351483.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 2.0 | Try not to LAUGH 😂=🚫 ab 05:51",
+        "video": "JcuQIWkkv_k",
+        "views": 413,
+        "worum": "Trymacs erzählt von Follower-Zahlen und Tipps, dann platzt er heraus, dass er 10.000 Euro bezahlt hat und sich verarscht fühlt."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-398867.mp4",
+        "dauer": 6.26,
+        "ende": 4.09,
+        "heat": 0.6347,
+        "id": "yt-JcuQIWkkv_k-398867",
+        "kategorie": "rage",
+        "kontext_start": 0.0,
+        "kurztitel": "Genervtes Rumgejammer",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              720,
+              154,
+              276,
+              349
+            ]
+          ],
+          "spannen": [
+            [
+              115,
+              523
+            ]
+          ]
+        },
+        "moment": 0.8,
+        "offset": 398.87,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 3.0,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-398867.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 2.0 | Try not to LAUGH 😂=🚫 ab 06:38",
+        "video": "JcuQIWkkv_k",
+        "views": 635,
+        "worum": "Trymacs regt sich auf, redet wirr von 'scheiße', 'unheimlich' und wiederholt 'ist mir egal'."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-441750.mp4",
+        "dauer": 18.73,
+        "ende": 11.29,
+        "heat": 0.8126,
+        "id": "yt-JcuQIWkkv_k-441750",
+        "kategorie": null,
+        "kontext_start": 0.5,
+        "kurztitel": "500 Euro Wetteinsatz",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 7.7,
+        "offset": 441.75,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 10.0,
+        "start": 0.47,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-JcuQIWkkv_k-441750.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 2.0 | Try not to LAUGH 😂=🚫 ab 07:21",
+        "video": "JcuQIWkkv_k",
+        "views": 813,
+        "worum": "Trymacs erzählt von einer Brasilien-Challenge über zwei Stunden und realisiert dann, dass er 500 Euro gewonnen hat."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs FIFA 21 Momente: Lachen verboten! 😂🚫",
+    "video": "JcuQIWkkv_k"
   }
 }
