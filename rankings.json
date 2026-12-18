@@ -863,5 +863,289 @@
     "teil": 1,
     "titel": "Top 5 Trymacs FIFA 21 Momente: Lachen verboten! 😂🚫",
     "video": "JcuQIWkkv_k"
+  },
+  "trymacs-2026-12-18": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-118250.mp4",
+        "dauer": 20.02,
+        "ende": 20.02,
+        "heat": 0.173,
+        "id": "yt-XLjzxKILrTY-118250",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Falsch verstanden",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              135,
+              365,
+              128,
+              159
+            ]
+          ],
+          "spannen": [
+            [
+              263,
+              532
+            ]
+          ]
+        },
+        "moment": 10.9,
+        "offset": 118.25,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 20.0,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-118250.jpg",
+        "titel": "Best of Trymacs | Fortnite | Try not to LAUGH 😂=🚫 ab 01:58",
+        "video": "XLjzxKILrTY",
+        "views": 173,
+        "worum": "Trymacs und ein Gesprächspartner missverstehen sich und erzeugen lustige Wortverdreher."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-506417.mp4",
+        "dauer": 4.11,
+        "ende": 4.11,
+        "heat": 0.1459,
+        "id": "yt-XLjzxKILrTY-506417",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Abgebrochener Satz",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 0.2,
+        "offset": 506.42,
+        "punkte": 1,
+        "quelle": "youtube",
+        "reaktion_ende": 4.1,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-506417.jpg",
+        "titel": "Best of Trymacs | Fortnite | Try not to LAUGH 😂=🚫 ab 08:26",
+        "video": "XLjzxKILrTY",
+        "views": 146,
+        "worum": "Trymacs spricht einen Satzanfang über Games und Publisher und bricht dann abrupt ab."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-271317.mp4",
+        "dauer": 26.56,
+        "ende": 21.9,
+        "heat": 0.1394,
+        "id": "yt-XLjzxKILrTY-271317",
+        "kategorie": null,
+        "kontext_start": 7.0,
+        "kurztitel": "Zerknitterte Wasserflasche",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 14.9,
+        "offset": 271.32,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 20.9,
+        "start": 6.97,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-271317.jpg",
+        "titel": "Best of Trymacs | Fortnite | Try not to LAUGH 😂=🚫 ab 04:31",
+        "video": "XLjzxKILrTY",
+        "views": 139,
+        "worum": "Trymacs zeigt einen Lifehack, wie man eine große Wasserflasche durch Zerknittern in einen kleinen Kühlschrank bekommt."
+      }
+    ],
+    "erstellt": "2026-12-18T13:00:05.069525+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 61.5,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-138267.mp4",
+        "dauer": 23.33,
+        "ende": 23.33,
+        "heat": 0.1787,
+        "id": "yt-XLjzxKILrTY-138267",
+        "kategorie": "rage",
+        "kontext_start": 10.9,
+        "kurztitel": "Zu aggressiv",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              134,
+              368,
+              115,
+              145
+            ]
+          ],
+          "spannen": [
+            [
+              361,
+              539
+            ]
+          ]
+        },
+        "moment": 21.0,
+        "offset": 138.27,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 23.3,
+        "start": 10.88,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-138267.jpg",
+        "titel": "Best of Trymacs | Fortnite | Try not to LAUGH 😂=🚫 ab 02:18",
+        "video": "XLjzxKILrTY",
+        "views": 179,
+        "worum": "Trymacs ist wütend über leere Munition und will das Team abbrechen, weil er zu aggressiv ist."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-297883.mp4",
+        "dauer": 42.9,
+        "ende": 17.6,
+        "heat": 0.1843,
+        "id": "yt-XLjzxKILrTY-297883",
+        "kategorie": "fails",
+        "kontext_start": 10.1,
+        "kurztitel": "Etwas verkackt",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              86,
+              379,
+              117,
+              146
+            ]
+          ],
+          "spannen": [
+            [
+              355,
+              532
+            ]
+          ]
+        },
+        "moment": 15.7,
+        "offset": 297.88,
+        "punkte": 4,
+        "quelle": "youtube",
+        "reaktion_ende": 16.6,
+        "start": 10.08,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-297883.jpg",
+        "titel": "Best of Trymacs | Fortnite | Try not to LAUGH 😂=🚫 ab 04:57",
+        "video": "XLjzxKILrTY",
+        "views": 184,
+        "worum": "Trymacs gibt zu, etwas verkackt zu haben, und redet danach durcheinander."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-236183.mp4",
+        "dauer": 35.14,
+        "ende": 21.4,
+        "heat": 0.1844,
+        "id": "yt-XLjzxKILrTY-236183",
+        "kategorie": "fails",
+        "kontext_start": 8.9,
+        "kurztitel": "Drop kaputt gemacht",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              123,
+              362,
+              131,
+              164
+            ]
+          ],
+          "spannen": [
+            [
+              46,
+              530
+            ]
+          ]
+        },
+        "moment": 14.5,
+        "offset": 236.18,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 20.4,
+        "start": 8.88,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-236183.jpg",
+        "titel": "Best of Trymacs | Fortnite | Try not to LAUGH 😂=🚫 ab 03:56",
+        "video": "XLjzxKILrTY",
+        "views": 184,
+        "worum": "Trymacs macht einen Drop versehentlich kaputt und diskutiert den Schaden."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-468183.mp4",
+        "dauer": 11.52,
+        "ende": 9.44,
+        "heat": 0.2031,
+        "id": "yt-XLjzxKILrTY-468183",
+        "kategorie": "lost",
+        "kontext_start": 0.5,
+        "kurztitel": "Durcheinander geredet",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              92,
+              378,
+              122,
+              152
+            ]
+          ],
+          "spannen": [
+            [
+              362,
+              539
+            ]
+          ]
+        },
+        "moment": 6.7,
+        "offset": 468.18,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 8.2,
+        "start": 0.5,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-468183.jpg",
+        "titel": "Best of Trymacs | Fortnite | Try not to LAUGH 😂=🚫 ab 07:48",
+        "video": "XLjzxKILrTY",
+        "views": 203,
+        "worum": "Die Satzfetzen beim Spielen wirken durcheinander und ergeben kaum einen Sinn."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-492333.mp4",
+        "dauer": 6.2,
+        "ende": 6.2,
+        "heat": 0.3036,
+        "id": "yt-XLjzxKILrTY-492333",
+        "kategorie": null,
+        "kontext_start": 0.6,
+        "kurztitel": "Epic Games Gespräch",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 5.0,
+        "offset": 492.33,
+        "punkte": 4,
+        "quelle": "youtube",
+        "reaktion_ende": 6.2,
+        "start": 0.6,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-XLjzxKILrTY-492333.jpg",
+        "titel": "Best of Trymacs | Fortnite | Try not to LAUGH 😂=🚫 ab 08:12",
+        "video": "XLjzxKILrTY",
+        "views": 304,
+        "worum": "Trymacs und sein Partner sprechen kurz über Epic Games und finden die Sache geil."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs Momente: Unkontrollierbare Lachanfälle 😂🚫",
+    "video": "XLjzxKILrTY"
   }
 }
