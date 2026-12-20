@@ -1147,5 +1147,275 @@
     "teil": 1,
     "titel": "Top 5 Trymacs Momente: Unkontrollierbare Lachanfälle 😂🚫",
     "video": "XLjzxKILrTY"
+  },
+  "trymacs-2026-12-20": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-50.mp4",
+        "dauer": 10.8,
+        "ende": 10.8,
+        "heat": 0.4148,
+        "id": "yt-8PO0IrU_hHI-50",
+        "kategorie": null,
+        "kontext_start": 8.1,
+        "kurztitel": "Der Tag Ist Hier",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 8.1,
+        "offset": 0.05,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 10.8,
+        "start": 8.1,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-50.jpg",
+        "titel": "Best of Trymacs | Januar | Lost Moments ab 00:00",
+        "video": "8PO0IrU_hHI",
+        "views": 415,
+        "worum": "Es wird nur „Warte, der Tag ist hier!“ gesagt, ohne erkennbaren Zusammenhang oder Höhepunkt."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-484767.mp4",
+        "dauer": 6.63,
+        "ende": 6.63,
+        "heat": 0.3875,
+        "id": "yt-8PO0IrU_hHI-484767",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Schlechte Bewertung",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              706,
+              152,
+              259,
+              339
+            ]
+          ],
+          "spannen": [
+            [
+              120,
+              528
+            ]
+          ]
+        },
+        "moment": 2.9,
+        "offset": 484.77,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 6.6,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-484767.jpg",
+        "titel": "Best of Trymacs | Januar | Lost Moments ab 08:04",
+        "video": "8PO0IrU_hHI",
+        "views": 388,
+        "worum": "Trymacs kommentiert etwas lapidar mit „Das ist schlecht“, ohne dass der Zusammenhang erkennbar wird."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-476683.mp4",
+        "dauer": 8.09,
+        "ende": 8.09,
+        "heat": 0.3434,
+        "id": "yt-8PO0IrU_hHI-476683",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 8.09,
+        "offset": 476.68,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 8.09,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-476683.jpg",
+        "titel": "Best of Trymacs | Januar | Lost Moments ab 07:56",
+        "video": "8PO0IrU_hHI",
+        "views": 343,
+        "worum": ""
+      }
+    ],
+    "erstellt": "2026-12-20T13:00:04.520456+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 61.5,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-163400.mp4",
+        "dauer": 17.48,
+        "ende": 17.48,
+        "heat": 0.3167,
+        "id": "yt-8PO0IrU_hHI-163400",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "zwei",
+          "gesichter": [
+            [
+              127,
+              234,
+              177,
+              248
+            ],
+            [
+              975,
+              134,
+              189,
+              243
+            ]
+          ],
+          "spannen": [
+            [
+              215,
+              509
+            ],
+            [
+              115,
+              450
+            ]
+          ]
+        },
+        "moment": 17.48,
+        "offset": 163.4,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 17.48,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-163400.jpg",
+        "titel": "Best of Trymacs | Januar | Lost Moments ab 02:43",
+        "video": "8PO0IrU_hHI",
+        "views": 317,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-549000.mp4",
+        "dauer": 12.15,
+        "ende": 12.15,
+        "heat": 0.4986,
+        "id": "yt-8PO0IrU_hHI-549000",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 12.15,
+        "offset": 549.0,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 12.15,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-549000.jpg",
+        "titel": "Best of Trymacs | Januar | Lost Moments ab 09:09",
+        "video": "8PO0IrU_hHI",
+        "views": 499,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-493533.mp4",
+        "dauer": 15.84,
+        "ende": 15.84,
+        "heat": 0.5756,
+        "id": "yt-8PO0IrU_hHI-493533",
+        "kategorie": "lost",
+        "kontext_start": 8.5,
+        "kurztitel": "Orang Spawnen",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 11.8,
+        "offset": 493.53,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 15.8,
+        "start": 8.5,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-493533.jpg",
+        "titel": "Best of Trymacs | Januar | Lost Moments ab 08:13",
+        "video": "8PO0IrU_hHI",
+        "views": 576,
+        "worum": "Camel lobt Tipps, dann soll Basti bei „Orang“ spawnen, was alle verwirrt."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-509367.mp4",
+        "dauer": 5.46,
+        "ende": 5.46,
+        "heat": 0.7502,
+        "id": "yt-8PO0IrU_hHI-509367",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 5.46,
+        "offset": 509.37,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 5.46,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-509367.jpg",
+        "titel": "Best of Trymacs | Januar | Lost Moments ab 08:29",
+        "video": "8PO0IrU_hHI",
+        "views": 750,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-274567.mp4",
+        "dauer": 13.6,
+        "ende": 13.6,
+        "heat": 0.8777,
+        "id": "yt-8PO0IrU_hHI-274567",
+        "kategorie": "lost",
+        "kontext_start": 4.8,
+        "kurztitel": "Monopoly Bitte Nicht",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              692,
+              225,
+              313,
+              401
+            ]
+          ],
+          "spannen": [
+            [
+              161,
+              662
+            ]
+          ]
+        },
+        "moment": 11.8,
+        "offset": 274.57,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 13.6,
+        "start": 4.8,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-8PO0IrU_hHI-274567.jpg",
+        "titel": "Best of Trymacs | Januar | Lost Moments ab 04:34",
+        "video": "8PO0IrU_hHI",
+        "views": 878,
+        "worum": "Trymacs verkündet, dass er etwas trägt, sie spielen Monopoly, bis er jemanden anbettelt, es nicht zu tun."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs: Diese verrückten Lost Moments!",
+    "video": "8PO0IrU_hHI"
   }
 }
