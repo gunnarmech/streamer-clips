@@ -1417,5 +1417,174 @@
     "teil": 1,
     "titel": "Top 5 Trymacs: Diese verrückten Lost Moments!",
     "video": "8PO0IrU_hHI"
+  },
+  "trymacs-2026-12-21": {
+    "ersatz": [],
+    "erstellt": "2026-12-21T16:41:58.972033+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 30.0,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-1572267.mp4",
+        "dauer": 8.53,
+        "ende": 8.53,
+        "heat": 0.5576,
+        "id": "yt-69eoG5wSqzU-1572267",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Einfach wahnsinnig",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 1.8,
+        "offset": 1572.27,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 8.5,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-1572267.jpg",
+        "titel": "Best of Trymacs | 2021 | Lost Moments ab 26:12",
+        "video": "69eoG5wSqzU",
+        "views": 558,
+        "worum": "Jemand sagt lediglich das Wort Wahnsinnig."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-1397650.mp4",
+        "dauer": 6.68,
+        "ende": 6.68,
+        "heat": 0.6141,
+        "id": "yt-69eoG5wSqzU-1397650",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              441,
+              72,
+              215,
+              295
+            ]
+          ],
+          "spannen": [
+            [
+              64,
+              568
+            ]
+          ]
+        },
+        "moment": 6.68,
+        "offset": 1397.65,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 6.68,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-1397650.jpg",
+        "titel": "Best of Trymacs | 2021 | Lost Moments ab 23:17",
+        "video": "69eoG5wSqzU",
+        "views": 614,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-1406850.mp4",
+        "dauer": 6.73,
+        "ende": 6.7,
+        "heat": 0.6141,
+        "id": "yt-69eoG5wSqzU-1406850",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Goppeln G-Time",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1031,
+              375,
+              121,
+              155
+            ]
+          ],
+          "spannen": [
+            [
+              372,
+              541
+            ]
+          ]
+        },
+        "moment": 4.2,
+        "offset": 1406.85,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 5.7,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-1406850.jpg",
+        "titel": "Best of Trymacs | 2021 | Lost Moments ab 23:26",
+        "video": "69eoG5wSqzU",
+        "views": 614,
+        "worum": "Jemand sagt sinnlose Begriffe wie Goppeln und G-Time."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-710850.mp4",
+        "dauer": 21.07,
+        "ende": 17.2,
+        "heat": 0.6444,
+        "id": "yt-69eoG5wSqzU-710850",
+        "kategorie": "fails",
+        "kontext_start": 0.0,
+        "kurztitel": "Entmuten vergessen",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 13.5,
+        "offset": 710.85,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 16.2,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-710850.jpg",
+        "titel": "Best of Trymacs | 2021 | Lost Moments ab 11:50",
+        "video": "69eoG5wSqzU",
+        "views": 644,
+        "worum": "In einem Anruf vergisst jemand sich zu entstummen, was für Verwirrung und ein Entschuldigen sorgt."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-331917.mp4",
+        "dauer": 12.9,
+        "ende": 12.9,
+        "heat": 0.7694,
+        "id": "yt-69eoG5wSqzU-331917",
+        "kategorie": null,
+        "kontext_start": 9.0,
+        "kurztitel": "Wer ist mad?",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 9.8,
+        "offset": 331.92,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 12.9,
+        "start": 9.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-69eoG5wSqzU-331917.jpg",
+        "titel": "Best of Trymacs | 2021 | Lost Moments ab 05:31",
+        "video": "69eoG5wSqzU",
+        "views": 769,
+        "worum": "Jemand fragt ironisch, wer wütend ist und vorgibt, wütend zu sein."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs Momente, die du verpasst hast!",
+    "video": "69eoG5wSqzU"
   }
 }
