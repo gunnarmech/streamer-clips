@@ -1586,5 +1586,227 @@
     "teil": 1,
     "titel": "Top 5 Trymacs Momente, die du verpasst hast!",
     "video": "69eoG5wSqzU"
+  },
+  "trymacs-2026-12-22": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-701433.mp4",
+        "dauer": 17.77,
+        "ende": 8.22,
+        "heat": 0.1695,
+        "id": "yt-df8WjRulByI-701433",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Ratloses Oh Was",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 2.0,
+        "offset": 701.43,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 7.0,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-701433.jpg",
+        "titel": "Best of Trymacs | September | Lost Moments ab 11:41",
+        "video": "df8WjRulByI",
+        "views": 170,
+        "worum": "Trymacs reagiert mehrmals verwirrt mit \"Oh, was?\" auf ein nicht sichtbares Ereignis."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-326667.mp4",
+        "dauer": 34.88,
+        "ende": 7.12,
+        "heat": 0.1633,
+        "id": "yt-df8WjRulByI-326667",
+        "kategorie": "lost",
+        "kontext_start": 0.1,
+        "kurztitel": "Blinder Fleck Links",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 4.2,
+        "offset": 326.67,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 6.0,
+        "start": 0.1,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-326667.jpg",
+        "titel": "Best of Trymacs | September | Lost Moments ab 05:26",
+        "video": "df8WjRulByI",
+        "views": 163,
+        "worum": "Trymacs erklärt, einen Gegner nur gesehen aber nicht wahrgenommen zu haben, weil er nach links schaute."
+      }
+    ],
+    "erstellt": "2026-12-22T16:45:21.253510+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 30.0,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-232333.mp4",
+        "dauer": 9.04,
+        "ende": 9.04,
+        "heat": 0.175,
+        "id": "yt-df8WjRulByI-232333",
+        "kategorie": "fails",
+        "kontext_start": 0.0,
+        "kurztitel": "Verzauberte Kakteen weg",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 0.3,
+        "offset": 232.33,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 9.0,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-232333.jpg",
+        "titel": "Best of Trymacs | September | Lost Moments ab 03:52",
+        "video": "df8WjRulByI",
+        "views": 175,
+        "worum": "Trymacs verliert durch einen Fehlklick 40 verzauberte Kakteen und zeigt dessen Frust."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-693200.mp4",
+        "dauer": 8.23,
+        "ende": 8.0,
+        "heat": 0.1964,
+        "id": "yt-df8WjRulByI-693200",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Drei Mal Verblüfft",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 0.3,
+        "offset": 693.2,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 7.0,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-693200.jpg",
+        "titel": "Best of Trymacs | September | Lost Moments ab 11:33",
+        "video": "df8WjRulByI",
+        "views": 196,
+        "worum": "Trymacs reagiert dreimal hintereinander mit \"Oh, was?\" auf einen nicht sichtbaren Reiz."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-733700.mp4",
+        "dauer": 21.65,
+        "ende": 11.0,
+        "heat": 0.353,
+        "id": "yt-df8WjRulByI-733700",
+        "kategorie": "lost",
+        "kontext_start": 0.3,
+        "kurztitel": "Wer ist Richard?",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              563,
+              158,
+              266,
+              335
+            ]
+          ],
+          "spannen": [
+            [
+              137,
+              602
+            ]
+          ]
+        },
+        "moment": 7.0,
+        "offset": 733.7,
+        "punkte": 4,
+        "quelle": "youtube",
+        "reaktion_ende": 10.0,
+        "start": 0.3,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-733700.jpg",
+        "titel": "Best of Trymacs | September | Lost Moments ab 12:13",
+        "video": "df8WjRulByI",
+        "views": 353,
+        "worum": "Trymacs und Chat rätseln verwirrt über die Identität von \"Richard\" und \"Romater\"."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-6100.mp4",
+        "dauer": 7.53,
+        "ende": 7.53,
+        "heat": 0.4368,
+        "id": "yt-df8WjRulByI-6100",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Stummer Clip",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 3.75,
+        "offset": 6.1,
+        "punkte": 1,
+        "quelle": "youtube",
+        "reaktion_ende": 7.5,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-6100.jpg",
+        "titel": "Best of Trymacs | September | Lost Moments ab 00:06",
+        "video": "df8WjRulByI",
+        "views": 437,
+        "worum": "Der Clip enthält keine Audiodaten, der visuelle Inhalt ist ohne Video nicht erfassbar."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-516383.mp4",
+        "dauer": 15.5,
+        "ende": 15.5,
+        "heat": 0.439,
+        "id": "yt-df8WjRulByI-516383",
+        "kategorie": "lost",
+        "kontext_start": 4.2,
+        "kurztitel": "Absurdes Laufprofil",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              378,
+              185,
+              264,
+              337
+            ]
+          ],
+          "spannen": [
+            [
+              146,
+              622
+            ]
+          ]
+        },
+        "moment": 8.3,
+        "offset": 516.38,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 14.6,
+        "start": 4.19,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-df8WjRulByI-516383.jpg",
+        "titel": "Best of Trymacs | September | Lost Moments ab 08:36",
+        "video": "df8WjRulByI",
+        "views": 439,
+        "worum": "Trymacs entdeckt einen absurden Fehler in seinem Laufprofil, der sein Gewicht mit Kilometern verwechselt."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs: September Lost Moments, die niemand kennt",
+    "video": "df8WjRulByI"
   }
 }
