@@ -1808,5 +1808,162 @@
     "teil": 1,
     "titel": "Top 5 Trymacs: September Lost Moments, die niemand kennt",
     "video": "df8WjRulByI"
+  },
+  "trymacs-2026-12-23": {
+    "ersatz": [],
+    "erstellt": "2026-12-23T13:00:04.632493+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 61.5,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-1172417.mp4",
+        "dauer": 25.2,
+        "ende": 25.2,
+        "heat": 0.6106,
+        "id": "yt-1tqrx_IvqMY-1172417",
+        "kategorie": "lost",
+        "kontext_start": 2.4,
+        "kurztitel": "Trimax Versehen",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 20.9,
+        "offset": 1172.42,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 25.2,
+        "start": 2.4,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-1172417.jpg",
+        "titel": "Best of Trymacs - 2022 - Lost Moments ab 19:32",
+        "video": "1tqrx_IvqMY",
+        "views": 611,
+        "worum": "Trymacs ist nervös vor einer YouTube-Runde, verspricht sich und nennt seinen Kumpel versehentlich Trimax."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-1661500.mp4",
+        "dauer": 5.53,
+        "ende": 5.53,
+        "heat": 0.6686,
+        "id": "yt-1tqrx_IvqMY-1661500",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Stummer Kurzclip",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              498,
+              61,
+              222,
+              304
+            ]
+          ],
+          "spannen": [
+            [
+              2,
+              531
+            ]
+          ]
+        },
+        "moment": 0.0,
+        "offset": 1661.5,
+        "punkte": 1,
+        "quelle": "youtube",
+        "reaktion_ende": 5.5,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-1661500.jpg",
+        "titel": "Best of Trymacs - 2022 - Lost Moments ab 27:41",
+        "video": "1tqrx_IvqMY",
+        "views": 669,
+        "worum": "Ein sehr kurzer, ohne Text oder Ton nicht einordnbarer Ausschnitt."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-758983.mp4",
+        "dauer": 14.34,
+        "ende": 14.34,
+        "heat": 0.7528,
+        "id": "yt-1tqrx_IvqMY-758983",
+        "kategorie": "lost",
+        "kontext_start": 1.2,
+        "kurztitel": "Mülltrennung Chaos",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 9.6,
+        "offset": 758.98,
+        "punkte": 4,
+        "quelle": "youtube",
+        "reaktion_ende": 14.3,
+        "start": 1.18,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-758983.jpg",
+        "titel": "Best of Trymacs - 2022 - Lost Moments ab 12:38",
+        "video": "1tqrx_IvqMY",
+        "views": 753,
+        "worum": "Trymacs erklärt wirres Zeug über Mülltrennung und benutzt dabei erfundene Begriffe."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-1520517.mp4",
+        "dauer": 16.51,
+        "ende": 16.51,
+        "heat": 0.7656,
+        "id": "yt-1tqrx_IvqMY-1520517",
+        "kategorie": "lost",
+        "kontext_start": 0.2,
+        "kurztitel": "Zwei Diamanten Polizei",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 8.8,
+        "offset": 1520.52,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 16.5,
+        "start": 0.2,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-1520517.jpg",
+        "titel": "Best of Trymacs - 2022 - Lost Moments ab 25:20",
+        "video": "1tqrx_IvqMY",
+        "views": 766,
+        "worum": "Zwei Freunde erklären sich bei der Polizei gegenseitig als „zwei Diamanten“, dank eines Bürgen."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-489500.mp4",
+        "dauer": 7.82,
+        "ende": 7.82,
+        "heat": 0.852,
+        "id": "yt-1tqrx_IvqMY-489500",
+        "kategorie": "lost",
+        "kontext_start": 5.3,
+        "kurztitel": "Spinat als Beilage",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 6.9,
+        "offset": 489.5,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 7.8,
+        "start": 4.55,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-1tqrx_IvqMY-489500.jpg",
+        "titel": "Best of Trymacs - 2022 - Lost Moments ab 08:09",
+        "video": "1tqrx_IvqMY",
+        "views": 852,
+        "worum": "Trymacs beschreibt ein Essen mit Kilo Fleisch als Hauptgericht, bricht aber beim Spinat unvermittelt ab."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs: Die krassesten Lost Moments 2022",
+    "video": "1tqrx_IvqMY"
   }
 }
