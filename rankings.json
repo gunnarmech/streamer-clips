@@ -1965,5 +1965,251 @@
     "teil": 1,
     "titel": "Top 5 Trymacs: Die krassesten Lost Moments 2022",
     "video": "1tqrx_IvqMY"
+  },
+  "trymacs-2026-12-24": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-325867.mp4",
+        "dauer": 10.03,
+        "ende": 7.4,
+        "heat": 0.0682,
+        "id": "yt-e3KAJkkDVas-325867",
+        "kategorie": "lost",
+        "kontext_start": 0.8,
+        "kurztitel": "Versehentliches Sorry",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 5.2,
+        "offset": 325.87,
+        "punkte": 4,
+        "quelle": "youtube",
+        "reaktion_ende": 6.4,
+        "start": 0.78,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-325867.jpg",
+        "titel": "Best of Trymacs | Dezember | Lost Moments ab 05:25",
+        "video": "e3KAJkkDVas",
+        "views": 68,
+        "worum": "Jemand lobt die zukünftige Wertsteigerung eines nicht mehr erhältlichen Gegenstands und entschuldigt sich dann unvermittelt."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-178433.mp4",
+        "dauer": 4.94,
+        "ende": 4.94,
+        "heat": 0.0676,
+        "id": "yt-e3KAJkkDVas-178433",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Echter Durstmoment",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              700,
+              175,
+              294,
+              381
+            ]
+          ],
+          "spannen": [
+            [
+              166,
+              606
+            ]
+          ]
+        },
+        "moment": 1.7,
+        "offset": 178.43,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 4.9,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-178433.jpg",
+        "titel": "Best of Trymacs | Dezember | Lost Moments ab 02:58",
+        "video": "e3KAJkkDVas",
+        "views": 68,
+        "worum": "Trymacs bemerkt trocken, dass er im echten Leben Durst habe."
+      }
+    ],
+    "erstellt": "2026-12-24T13:08:18.787792+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 30.0,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-47850.mp4",
+        "dauer": 5.4,
+        "ende": 5.4,
+        "heat": 0.0783,
+        "id": "yt-e3KAJkkDVas-47850",
+        "kategorie": "fails",
+        "kontext_start": 1.1,
+        "kurztitel": "Hüpfen abgelehnt",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1018,
+              412,
+              124,
+              159
+            ]
+          ],
+          "spannen": [
+            [
+              359,
+              576
+            ]
+          ]
+        },
+        "moment": 2.3,
+        "offset": 47.85,
+        "punkte": 4,
+        "quelle": "youtube",
+        "reaktion_ende": 5.4,
+        "start": 1.1,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-47850.jpg",
+        "titel": "Best of Trymacs | Dezember | Lost Moments ab 00:47",
+        "video": "e3KAJkkDVas",
+        "views": 78,
+        "worum": "Jemand will zu jemandem runterkommen, bekommt aber eine Ablehnung."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-134117.mp4",
+        "dauer": 5.78,
+        "ende": 5.78,
+        "heat": 0.0914,
+        "id": "yt-e3KAJkkDVas-134117",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 5.78,
+        "offset": 134.12,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 5.78,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-134117.jpg",
+        "titel": "Best of Trymacs | Dezember | Lost Moments ab 02:14",
+        "video": "e3KAJkkDVas",
+        "views": 91,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-115350.mp4",
+        "dauer": 6.42,
+        "ende": 6.42,
+        "heat": 0.1107,
+        "id": "yt-e3KAJkkDVas-115350",
+        "kategorie": "lost",
+        "kontext_start": 0.0,
+        "kurztitel": "Messi Baiting",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1092,
+              387,
+              125,
+              163
+            ]
+          ],
+          "spannen": [
+            [
+              336,
+              569
+            ]
+          ]
+        },
+        "moment": 3.1,
+        "offset": 115.35,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 6.4,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-115350.jpg",
+        "titel": "Best of Trymacs | Dezember | Lost Moments ab 01:55",
+        "video": "e3KAJkkDVas",
+        "views": 111,
+        "worum": "Jemand beklagt sich, viermal auf Messi gebaitet worden zu sein, während Carlos Coussoso noch dabei ist."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-125733.mp4",
+        "dauer": 8.39,
+        "ende": 8.39,
+        "heat": 0.1449,
+        "id": "yt-e3KAJkkDVas-125733",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 8.39,
+        "offset": 125.73,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 8.39,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-125733.jpg",
+        "titel": "Best of Trymacs | Dezember | Lost Moments ab 02:05",
+        "video": "e3KAJkkDVas",
+        "views": 145,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-6883.mp4",
+        "dauer": 18.4,
+        "ende": 18.4,
+        "heat": 0.4446,
+        "id": "yt-e3KAJkkDVas-6883",
+        "kategorie": "lost",
+        "kontext_start": 5.7,
+        "kurztitel": "Bartfärben verboten",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              499,
+              159,
+              344,
+              457
+            ]
+          ],
+          "spannen": [
+            [
+              144,
+              680
+            ]
+          ]
+        },
+        "moment": 12.7,
+        "offset": 6.88,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 18.4,
+        "start": 5.66,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-e3KAJkkDVas-6883.jpg",
+        "titel": "Best of Trymacs | Dezember | Lost Moments ab 00:06",
+        "video": "e3KAJkkDVas",
+        "views": 445,
+        "worum": "Trymacs und jemand diskutieren über einen gefärbten Bart, den die Freundin angeblich gewollt hat."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs: Diese Momente musst du sehen!",
+    "video": "e3KAJkkDVas"
   }
 }
