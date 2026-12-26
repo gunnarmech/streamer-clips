@@ -2211,5 +2211,237 @@
     "teil": 1,
     "titel": "Top 5 Trymacs: Diese Momente musst du sehen!",
     "video": "e3KAJkkDVas"
+  },
+  "trymacs-2026-12-27": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-505700.mp4",
+        "dauer": 21.42,
+        "ende": 14.68,
+        "heat": 0.203,
+        "id": "yt-d_MSCAvCzGE-505700",
+        "kategorie": "lost",
+        "kontext_start": 0.8,
+        "kurztitel": "Krümel im Bett",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 9.4,
+        "offset": 505.7,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 13.5,
+        "start": 0.8,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-505700.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 | Try not to LAUGH 😂=🚫 ab 08:25",
+        "video": "d_MSCAvCzGE",
+        "views": 203,
+        "worum": "Jemand isst nachts krümeliges Essen über Trymacs' Bett und macht alles voll."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-353667.mp4",
+        "dauer": 9.51,
+        "ende": 9.51,
+        "heat": 0.1902,
+        "id": "yt-d_MSCAvCzGE-353667",
+        "kategorie": "rage",
+        "kontext_start": 0.0,
+        "kurztitel": "Bestellung bleibt geheim",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 6.9,
+        "offset": 353.67,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 9.5,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-353667.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 | Try not to LAUGH 😂=🚫 ab 05:53",
+        "video": "d_MSCAvCzGE",
+        "views": 190,
+        "worum": "Jemand wird bedrängt, zu verraten, was er bestellt hat, schweigt aber stur."
+      }
+    ],
+    "erstellt": "2026-12-26T23:09:00.137393+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 61.5,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-278767.mp4",
+        "dauer": 28.16,
+        "ende": 19.67,
+        "heat": 0.2415,
+        "id": "yt-d_MSCAvCzGE-278767",
+        "kategorie": "rage",
+        "kontext_start": 6.2,
+        "kurztitel": "Hinterhalt geschnappt",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              566,
+              180,
+              342,
+              460
+            ]
+          ],
+          "spannen": [
+            [
+              164,
+              716
+            ]
+          ]
+        },
+        "moment": 16.5,
+        "offset": 278.77,
+        "punkte": 8,
+        "quelle": "youtube",
+        "reaktion_ende": 18.4,
+        "start": 5.81,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-278767.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 | Try not to LAUGH 😂=🚫 ab 04:38",
+        "video": "d_MSCAvCzGE",
+        "views": 242,
+        "worum": "Max wird in Minecraft in einen Hinterhalt gelockt und schreit auf."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-163300.mp4",
+        "dauer": 25.72,
+        "ende": 25.72,
+        "heat": 0.3097,
+        "id": "yt-d_MSCAvCzGE-163300",
+        "kategorie": "lost",
+        "kontext_start": 15.5,
+        "kurztitel": "Du stinkst",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 19.4,
+        "offset": 163.3,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 25.7,
+        "start": 15.5,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-163300.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 | Try not to LAUGH 😂=🚫 ab 02:43",
+        "video": "d_MSCAvCzGE",
+        "views": 310,
+        "worum": "Bei einer Dispenser-Frage beleidigt Trymacs plötzlich sein Gegenüber mit „Du stinkst“."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-47500.mp4",
+        "dauer": 14.8,
+        "ende": 14.25,
+        "heat": 0.581,
+        "id": "yt-d_MSCAvCzGE-47500",
+        "kategorie": "lost",
+        "kontext_start": 0.1,
+        "kurztitel": "Völlige Asyl",
+        "layout": {
+          "art": "zwei",
+          "gesichter": [
+            [
+              62,
+              236,
+              183,
+              246
+            ],
+            [
+              696,
+              164,
+              291,
+              413
+            ]
+          ],
+          "spannen": [
+            [
+              168,
+              525
+            ],
+            [
+              139,
+              682
+            ]
+          ]
+        },
+        "moment": 9.8,
+        "offset": 47.5,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 13.2,
+        "start": 0.05,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-47500.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 | Try not to LAUGH 😂=🚫 ab 00:47",
+        "video": "d_MSCAvCzGE",
+        "views": 581,
+        "worum": "Jemand erklärt eine Regel wirr und ruft am Ende „völlige Asyl“."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-399300.mp4",
+        "dauer": 17.93,
+        "ende": 17.93,
+        "heat": 0.7161,
+        "id": "yt-d_MSCAvCzGE-399300",
+        "kategorie": "fails",
+        "kontext_start": 2.8,
+        "kurztitel": "Falle schnappt zu",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 15.3,
+        "offset": 399.3,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 17.9,
+        "start": 2.8,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-399300.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 | Try not to LAUGH 😂=🚫 ab 06:39",
+        "video": "d_MSCAvCzGE",
+        "views": 716,
+        "worum": "Max baut einen Block, doch eine Falle schnappt zu und tötet ihn."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-417233.mp4",
+        "dauer": 5.85,
+        "ende": 2.5,
+        "heat": 0.7646,
+        "id": "yt-d_MSCAvCzGE-417233",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "Totem rettet Leben",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 0.3,
+        "offset": 417.23,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 1.5,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-d_MSCAvCzGE-417233.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 | Try not to LAUGH 😂=🚫 ab 06:57",
+        "video": "d_MSCAvCzGE",
+        "views": 765,
+        "worum": "Ein Spieler sagt, ein Totem habe ihn gerettet, bevor der Clip abrupt abbricht."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs: Diese Clips bringen dich zum Lachen!",
+    "video": "d_MSCAvCzGE"
   }
 }
