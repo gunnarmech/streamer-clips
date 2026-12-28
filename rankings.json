@@ -2443,5 +2443,211 @@
     "teil": 1,
     "titel": "Top 5 Trymacs: Diese Clips bringen dich zum Lachen!",
     "video": "d_MSCAvCzGE"
+  },
+  "trymacs-2026-12-28": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-601333.mp4",
+        "dauer": 5.04,
+        "ende": 5.04,
+        "heat": 0.388,
+        "id": "yt-yuEg0q4yzgA-601333",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 5.04,
+        "offset": 601.33,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 5.04,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-601333.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 - 2.0 | Try not to LAUGH 😂=🚫 ab 10:01",
+        "video": "yuEg0q4yzgA",
+        "views": 388,
+        "worum": ""
+      }
+    ],
+    "erstellt": "2026-12-28T13:00:04.141009+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 61.5,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-30850.mp4",
+        "dauer": 13.97,
+        "ende": 13.97,
+        "heat": 0.4161,
+        "id": "yt-yuEg0q4yzgA-30850",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 13.97,
+        "offset": 30.85,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 13.97,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-30850.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 - 2.0 | Try not to LAUGH 😂=🚫 ab 00:30",
+        "video": "yuEg0q4yzgA",
+        "views": 416,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-334100.mp4",
+        "dauer": 11.1,
+        "ende": 11.1,
+        "heat": 0.4584,
+        "id": "yt-yuEg0q4yzgA-334100",
+        "kategorie": "lost",
+        "kontext_start": 0.5,
+        "kurztitel": "Gemüseverkostung Chat",
+        "layout": {
+          "art": "zwei",
+          "gesichter": [
+            [
+              22,
+              338,
+              222,
+              271
+            ],
+            [
+              792,
+              262,
+              303,
+              390
+            ]
+          ],
+          "spannen": [
+            [
+              280,
+              622
+            ],
+            [
+              181,
+              657
+            ]
+          ]
+        },
+        "moment": 6.3,
+        "offset": 334.1,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 11.1,
+        "start": 0.5,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-334100.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 - 2.0 | Try not to LAUGH 😂=🚫 ab 05:34",
+        "video": "yuEg0q4yzgA",
+        "views": 458,
+        "worum": "Zwei Leute reden aneinander vorbei über eine Gemüseverkostung und das Wort bein."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-312500.mp4",
+        "dauer": 17.05,
+        "ende": 9.18,
+        "heat": 0.5721,
+        "id": "yt-yuEg0q4yzgA-312500",
+        "kategorie": "lost",
+        "kontext_start": 4.5,
+        "kurztitel": "Halsmaule Moment",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              974,
+              458,
+              133,
+              160
+            ]
+          ],
+          "spannen": [
+            [
+              100,
+              623
+            ]
+          ]
+        },
+        "moment": 7.4,
+        "offset": 312.5,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 8.1,
+        "start": 4.48,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-312500.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 - 2.0 | Try not to LAUGH 😂=🚫 ab 05:12",
+        "video": "yuEg0q4yzgA",
+        "views": 572,
+        "worum": "Trymacs sagt das unverständliche Wort Halsmaule in einer Spannungssituation."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-345200.mp4",
+        "dauer": 15.03,
+        "ende": 15.03,
+        "heat": 0.7116,
+        "id": "yt-yuEg0q4yzgA-345200",
+        "kategorie": "fails",
+        "kontext_start": 2.4,
+        "kurztitel": "Zunge verschluckt",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 6.4,
+        "offset": 345.2,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 15.0,
+        "start": 2.38,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-345200.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 - 2.0 | Try not to LAUGH 😂=🚫 ab 05:45",
+        "video": "yuEg0q4yzgA",
+        "views": 712,
+        "worum": "Jemand bringt einen Witz, verhaspelt sich und erntet nur ratlose Fragen."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-552767.mp4",
+        "dauer": 20.13,
+        "ende": 20.13,
+        "heat": 0.8058,
+        "id": "yt-yuEg0q4yzgA-552767",
+        "kategorie": null,
+        "kontext_start": 0.5,
+        "kurztitel": "Dropper durchgespielt",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 13.0,
+        "offset": 552.77,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 20.1,
+        "start": 0.5,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-yuEg0q4yzgA-552767.jpg",
+        "titel": "Best of Trymacs | Craft Attack 8 - 2.0 | Try not to LAUGH 😂=🚫 ab 09:12",
+        "video": "yuEg0q4yzgA",
+        "views": 806,
+        "worum": "Trymacs schafft einen Minecraft-Dropper und feiert den Abschluss."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs Craft Attack: Diese Lacher sind illegal 😂",
+    "video": "yuEg0q4yzgA"
   }
 }
