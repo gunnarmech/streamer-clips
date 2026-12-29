@@ -2649,5 +2649,301 @@
     "teil": 1,
     "titel": "Top 5 Trymacs Craft Attack: Diese Lacher sind illegal 😂",
     "video": "yuEg0q4yzgA"
+  },
+  "trymacs-2026-12-29": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-238417.mp4",
+        "dauer": 4.88,
+        "ende": 4.88,
+        "heat": 0.0504,
+        "id": "yt-wZZnMyNHaLA-238417",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              990,
+              386,
+              130,
+              174
+            ]
+          ],
+          "spannen": [
+            [
+              377,
+              591
+            ]
+          ]
+        },
+        "moment": 4.88,
+        "offset": 238.42,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 4.88,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-238417.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 3.0 | Try not to LAUGH 😂=🚫 ab 03:58",
+        "video": "wZZnMyNHaLA",
+        "views": 50,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-539167.mp4",
+        "dauer": 13.56,
+        "ende": 13.56,
+        "heat": 0.0483,
+        "id": "yt-wZZnMyNHaLA-539167",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1056,
+              417,
+              120,
+              157
+            ]
+          ],
+          "spannen": [
+            [
+              415,
+              580
+            ]
+          ]
+        },
+        "moment": 13.56,
+        "offset": 539.17,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 13.56,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-539167.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 3.0 | Try not to LAUGH 😂=🚫 ab 08:59",
+        "video": "wZZnMyNHaLA",
+        "views": 48,
+        "worum": ""
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-113967.mp4",
+        "dauer": 20.95,
+        "ende": 20.95,
+        "heat": 0.045,
+        "id": "yt-wZZnMyNHaLA-113967",
+        "kategorie": null,
+        "kontext_start": 8.4,
+        "kurztitel": "Unerwarteter Pass",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              982,
+              383,
+              130,
+              166
+            ]
+          ],
+          "spannen": [
+            [
+              138,
+              679
+            ]
+          ]
+        },
+        "moment": 12.6,
+        "offset": 113.97,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 20.9,
+        "start": 8.4,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-113967.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 3.0 | Try not to LAUGH 😂=🚫 ab 01:53",
+        "video": "wZZnMyNHaLA",
+        "views": 45,
+        "worum": "Trymacs weist auf einen im Hintergrund stehenden Spieler hin, passt erfolgreich und feiert den unerwarteten Spielzug."
+      }
+    ],
+    "erstellt": "2026-12-29T14:30:42.088994+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 30.0,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-134917.mp4",
+        "dauer": 9.8,
+        "ende": 9.8,
+        "heat": 0.0661,
+        "id": "yt-wZZnMyNHaLA-134917",
+        "kategorie": null,
+        "kontext_start": 8.3,
+        "kurztitel": "Tor kassiert",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 8.3,
+        "offset": 134.92,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 9.8,
+        "start": 8.3,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-134917.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 3.0 | Try not to LAUGH 😂=🚫 ab 02:14",
+        "video": "wZZnMyNHaLA",
+        "views": 66,
+        "worum": "Trymacs sagt trocken, dass er einmal ein Tor kassiert habe."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-533183.mp4",
+        "dauer": 5.99,
+        "ende": 5.99,
+        "heat": 0.0745,
+        "id": "yt-wZZnMyNHaLA-533183",
+        "kategorie": "lost",
+        "kontext_start": 1.4,
+        "kurztitel": "Dicker entdeckt",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 3.6,
+        "offset": 533.18,
+        "punkte": 4,
+        "quelle": "youtube",
+        "reaktion_ende": 4.6,
+        "start": 1.36,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-533183.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 3.0 | Try not to LAUGH 😂=🚫 ab 08:53",
+        "video": "wZZnMyNHaLA",
+        "views": 74,
+        "worum": "Trymacs kündigt Zombie-Modus an, entdeckt einen \"Dicken\" und sagt \"No Bumbley\"."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-216683.mp4",
+        "dauer": 6.35,
+        "ende": 6.35,
+        "heat": 0.0786,
+        "id": "yt-wZZnMyNHaLA-216683",
+        "kategorie": "lost",
+        "kontext_start": 0.1,
+        "kurztitel": "Stöckchen Verwirrung",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1100,
+              12,
+              100,
+              121
+            ]
+          ],
+          "spannen": [
+            [
+              5,
+              165
+            ]
+          ]
+        },
+        "moment": 4.8,
+        "offset": 216.68,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 6.3,
+        "start": 0.08,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-216683.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 3.0 | Try not to LAUGH 😂=🚫 ab 03:36",
+        "video": "wZZnMyNHaLA",
+        "views": 79,
+        "worum": "Trymacs erwähnt Schlenzen und Stöckchen, fragt verwirrt und findet es geil."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-224400.mp4",
+        "dauer": 5.43,
+        "ende": 5.43,
+        "heat": 0.0842,
+        "id": "yt-wZZnMyNHaLA-224400",
+        "kategorie": "rage",
+        "kontext_start": 0.9,
+        "kurztitel": "Nein Schrei",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1130,
+              36,
+              89,
+              106
+            ]
+          ],
+          "spannen": [
+            [
+              22,
+              177
+            ]
+          ]
+        },
+        "moment": 5.4,
+        "offset": 224.4,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 5.4,
+        "start": 0.9,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-224400.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 3.0 | Try not to LAUGH 😂=🚫 ab 03:44",
+        "video": "wZZnMyNHaLA",
+        "views": 84,
+        "worum": "Trymacs erkennt den Schuss, flucht und schreit \"Nein\" beim Gegentor."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-102750.mp4",
+        "dauer": 4.93,
+        "ende": 4.93,
+        "heat": 0.1233,
+        "id": "yt-wZZnMyNHaLA-102750",
+        "kategorie": null,
+        "kontext_start": 0.6,
+        "kurztitel": "Brasilien gefeiert",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              960,
+              404,
+              132,
+              176
+            ]
+          ],
+          "spannen": [
+            [
+              400,
+              591
+            ]
+          ]
+        },
+        "moment": 2.0,
+        "offset": 102.75,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 4.0,
+        "start": 0.59,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-wZZnMyNHaLA-102750.jpg",
+        "titel": "Best of Trymacs | FIFA 21 - 3.0 | Try not to LAUGH 😂=🚫 ab 01:42",
+        "video": "wZZnMyNHaLA",
+        "views": 123,
+        "worum": "Trymacs jubelt, sagt es habe sich gelohnt und feiert Brasilien."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs FIFA 21: Try not to Laugh 😂🔥",
+    "video": "wZZnMyNHaLA"
   }
 }
