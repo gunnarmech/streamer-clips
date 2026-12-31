@@ -2945,5 +2945,289 @@
     "teil": 1,
     "titel": "Top 5 Trymacs FIFA 21: Try not to Laugh 😂🔥",
     "video": "wZZnMyNHaLA"
+  },
+  "trymacs-2026-12-31": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-85883.mp4",
+        "dauer": 10.22,
+        "ende": 10.22,
+        "heat": 0.0877,
+        "id": "yt-TppVJ5xdqW0-85883",
+        "kategorie": "lost",
+        "kontext_start": 0.1,
+        "kurztitel": "Eigene Wand gebaut",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              114,
+              346,
+              113,
+              146
+            ]
+          ],
+          "spannen": [
+            [
+              325,
+              500
+            ]
+          ]
+        },
+        "moment": 7.3,
+        "offset": 85.88,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 10.2,
+        "start": 0.09,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-85883.jpg",
+        "titel": "Best of Trymacs | Fortnite 2.0 | Try not to LAUGH 😂=🚫 ab 01:25",
+        "video": "TppVJ5xdqW0",
+        "views": 88,
+        "worum": "Trymacs hadert mit eigenen Baufehlern in Fortnite und nennt sein Spiel 'lost'."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-526317.mp4",
+        "dauer": 11.05,
+        "ende": 6.04,
+        "heat": 0.0753,
+        "id": "yt-TppVJ5xdqW0-526317",
+        "kategorie": "rage",
+        "kontext_start": 1.1,
+        "kurztitel": "Panischer Hilferuf",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              113,
+              358,
+              113,
+              146
+            ]
+          ],
+          "spannen": [
+            [
+              45,
+              505
+            ]
+          ]
+        },
+        "moment": 2.7,
+        "offset": 526.32,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 5.0,
+        "start": 1.06,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-526317.jpg",
+        "titel": "Best of Trymacs | Fortnite 2.0 | Try not to LAUGH 😂=🚫 ab 08:46",
+        "video": "TppVJ5xdqW0",
+        "views": 75,
+        "worum": "Trymacs gerät in Panik und schreit wiederholt 'Hilfe!', während er offenbar in Not gerät."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-277033.mp4",
+        "dauer": 6.79,
+        "ende": 6.79,
+        "heat": 0.0715,
+        "id": "yt-TppVJ5xdqW0-277033",
+        "kategorie": null,
+        "kontext_start": 0.0,
+        "kurztitel": "",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 6.79,
+        "offset": 277.03,
+        "punkte": 0,
+        "quelle": "youtube",
+        "reaktion_ende": 6.79,
+        "start": 0.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-277033.jpg",
+        "titel": "Best of Trymacs | Fortnite 2.0 | Try not to LAUGH 😂=🚫 ab 04:37",
+        "video": "TppVJ5xdqW0",
+        "views": 72,
+        "worum": ""
+      }
+    ],
+    "erstellt": "2026-12-31T13:00:03.617468+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 61.5,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-482767.mp4",
+        "dauer": 30.86,
+        "ende": 24.21,
+        "heat": 0.1067,
+        "id": "yt-TppVJ5xdqW0-482767",
+        "kategorie": "fails",
+        "kontext_start": 0.9,
+        "kurztitel": "Glitch Fisch Augen",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              189,
+              364,
+              110,
+              144
+            ]
+          ],
+          "spannen": [
+            [
+              361,
+              531
+            ]
+          ]
+        },
+        "moment": 12.2,
+        "offset": 482.77,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 23.2,
+        "start": 0.89,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-482767.jpg",
+        "titel": "Best of Trymacs | Fortnite 2.0 | Try not to LAUGH 😂=🚫 ab 08:02",
+        "video": "TppVJ5xdqW0",
+        "views": 107,
+        "worum": "Ein Fisch glitcht seltsam, Trymacs ist fassungslos über die Animation."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-294950.mp4",
+        "dauer": 13.23,
+        "ende": 12.64,
+        "heat": 0.1558,
+        "id": "yt-TppVJ5xdqW0-294950",
+        "kategorie": "lost",
+        "kontext_start": 0.3,
+        "kurztitel": "Raketen für mich",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 5.8,
+        "offset": 294.95,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 11.5,
+        "start": 0.26,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-294950.jpg",
+        "titel": "Best of Trymacs | Fortnite 2.0 | Try not to LAUGH 😂=🚫 ab 04:54",
+        "video": "TppVJ5xdqW0",
+        "views": 156,
+        "worum": "Trymacs hortet sechs Raketen und verweigert sie Max zum Trollen."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-364883.mp4",
+        "dauer": 24.72,
+        "ende": 23.1,
+        "heat": 0.1652,
+        "id": "yt-TppVJ5xdqW0-364883",
+        "kategorie": null,
+        "kontext_start": 7.0,
+        "kurztitel": "AP Lebensretter",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              107,
+              360,
+              110,
+              144
+            ]
+          ],
+          "spannen": [
+            [
+              303,
+              509
+            ]
+          ]
+        },
+        "moment": 19.1,
+        "offset": 364.88,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 22.1,
+        "start": 7.0,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-364883.jpg",
+        "titel": "Best of Trymacs | Fortnite 2.0 | Try not to LAUGH 😂=🚫 ab 06:04",
+        "video": "TppVJ5xdqW0",
+        "views": 165,
+        "worum": "Trymacs prahlt mit Moves, rettet sich und trifft einen AP-Schuss."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-96100.mp4",
+        "dauer": 24.33,
+        "ende": 14.4,
+        "heat": 0.2088,
+        "id": "yt-TppVJ5xdqW0-96100",
+        "kategorie": "fails",
+        "kontext_start": 7.0,
+        "kurztitel": "Max Reflex Digger",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              111,
+              353,
+              116,
+              145
+            ]
+          ],
+          "spannen": [
+            [
+              341,
+              502
+            ]
+          ]
+        },
+        "moment": 8.9,
+        "offset": 96.1,
+        "punkte": 6,
+        "quelle": "youtube",
+        "reaktion_ende": 13.2,
+        "start": 6.98,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-96100.jpg",
+        "titel": "Best of Trymacs | Fortnite 2.0 | Try not to LAUGH 😂=🚫 ab 01:36",
+        "video": "TppVJ5xdqW0",
+        "views": 209,
+        "worum": "Max scheitert im Spiel, Trymacs schimpft erst und lobt dann dessen Reflexe."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-123233.mp4",
+        "dauer": 14.45,
+        "ende": 14.45,
+        "heat": 0.3379,
+        "id": "yt-TppVJ5xdqW0-123233",
+        "kategorie": "lost",
+        "kontext_start": 1.2,
+        "kurztitel": "Reeps Ahne Favorit",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 11.5,
+        "offset": 123.23,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 14.4,
+        "start": 1.17,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-TppVJ5xdqW0-123233.jpg",
+        "titel": "Best of Trymacs | Fortnite 2.0 | Try not to LAUGH 😂=🚫 ab 02:03",
+        "video": "TppVJ5xdqW0",
+        "views": 338,
+        "worum": "Trymacs reagiert unverständlich auf Sounds und nennt am Ende einen Favoriten."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs: Fortnite 2.0 Fails, die dich killen 😂🚫",
+    "video": "TppVJ5xdqW0"
   }
 }
