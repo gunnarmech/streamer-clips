@@ -3229,5 +3229,277 @@
     "teil": 1,
     "titel": "Top 5 Trymacs: Fortnite 2.0 Fails, die dich killen 😂🚫",
     "video": "TppVJ5xdqW0"
+  },
+  "trymacs-2027-01-01": {
+    "ersatz": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-321950.mp4",
+        "dauer": 9.47,
+        "ende": 9.21,
+        "heat": 0.1997,
+        "id": "yt-kVrqbyNNogs-321950",
+        "kategorie": "lost",
+        "kontext_start": 0.2,
+        "kurztitel": "Bro-Dialog ohne Sinn",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1034,
+              461,
+              114,
+              144
+            ]
+          ],
+          "spannen": [
+            [
+              457,
+              607
+            ]
+          ]
+        },
+        "moment": 6.7,
+        "offset": 321.95,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 7.9,
+        "start": 0.17,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-321950.jpg",
+        "titel": "Best of Trymacs | November | Lost Moments ab 05:21",
+        "video": "kVrqbyNNogs",
+        "views": 200,
+        "worum": "Ein verwirrter Dialog: Trymacs wird gefragt wie es ihm geht, antwortet mit Spielelob und bedankt sich für ein Kompliment."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-4667.mp4",
+        "dauer": 37.48,
+        "ende": 13.25,
+        "heat": 0.1985,
+        "id": "yt-kVrqbyNNogs-4667",
+        "kategorie": "fails",
+        "kontext_start": 0.3,
+        "kurztitel": "Heftiger Fehlkick",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 7.5,
+        "offset": 4.67,
+        "punkte": 7,
+        "quelle": "youtube",
+        "reaktion_ende": 12.2,
+        "start": 0.3,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-4667.jpg",
+        "titel": "Best of Trymacs | November | Lost Moments ab 00:04",
+        "video": "kVrqbyNNogs",
+        "views": 198,
+        "worum": "Trymacs verpasst einen Ball im Spiel völlig, schreit \"Oh Scheiße\" und analysiert den Fehlschuss danach humorvoll."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-111517.mp4",
+        "dauer": 32.0,
+        "ende": 32.0,
+        "heat": 0.1627,
+        "id": "yt-kVrqbyNNogs-111517",
+        "kategorie": "rage",
+        "kontext_start": 28.7,
+        "kurztitel": "Flanke Schock",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 30.6,
+        "offset": 111.52,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 32.0,
+        "start": 28.7,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-111517.jpg",
+        "titel": "Best of Trymacs | November | Lost Moments ab 01:51",
+        "video": "kVrqbyNNogs",
+        "views": 163,
+        "worum": "Trymacs beobachtet eine Flanke im Spiel und reagiert mit einem lauten \"What the f***\" auf den Ausgang."
+      }
+    ],
+    "erstellt": "2027-01-01T13:00:03.979700+00:00",
+    "format": "bestof",
+    "jahr": null,
+    "login": "trymacs",
+    "min_gesamt": 61.5,
+    "plaetze": [
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-255600.mp4",
+        "dauer": 22.43,
+        "ende": 20.9,
+        "heat": 0.2031,
+        "id": "yt-kVrqbyNNogs-255600",
+        "kategorie": "lost",
+        "kontext_start": 0.2,
+        "kurztitel": "Schobel-Shop Masterchef",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 18.3,
+        "offset": 255.6,
+        "punkte": 4,
+        "quelle": "youtube",
+        "reaktion_ende": 19.9,
+        "start": 0.17,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-255600.jpg",
+        "titel": "Best of Trymacs | November | Lost Moments ab 04:15",
+        "video": "kVrqbyNNogs",
+        "views": 203,
+        "worum": "Trymacs spielt Minecraft Hypixel, baut Raketen und lobt den Schobel-Shop als Sponsor."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-400050.mp4",
+        "dauer": 10.88,
+        "ende": 10.88,
+        "heat": 0.2242,
+        "id": "yt-kVrqbyNNogs-400050",
+        "kategorie": null,
+        "kontext_start": 0.3,
+        "kurztitel": "Abgebrochenes Reinspringen",
+        "layout": {
+          "art": "breit",
+          "gesichter": [],
+          "spannen": []
+        },
+        "moment": 0.3,
+        "offset": 400.05,
+        "punkte": 2,
+        "quelle": "youtube",
+        "reaktion_ende": 10.6,
+        "start": 0.3,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-400050.jpg",
+        "titel": "Best of Trymacs | November | Lost Moments ab 06:40",
+        "video": "kVrqbyNNogs",
+        "views": 224,
+        "worum": "Jemand springt in etwas hinein ('reinspringen'), der Clip bricht dann ab ohne Pointe."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-98650.mp4",
+        "dauer": 12.87,
+        "ende": 11.6,
+        "heat": 0.3779,
+        "id": "yt-kVrqbyNNogs-98650",
+        "kategorie": "lost",
+        "kontext_start": 4.8,
+        "kurztitel": "Architekt-Check Haus",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              494,
+              214,
+              358,
+              456
+            ]
+          ],
+          "spannen": [
+            [
+              158,
+              702
+            ]
+          ]
+        },
+        "moment": 7.5,
+        "offset": 98.65,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 10.6,
+        "start": 4.77,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-98650.jpg",
+        "titel": "Best of Trymacs | November | Lost Moments ab 01:38",
+        "video": "kVrqbyNNogs",
+        "views": 378,
+        "worum": "Trymacs erzählt, dass ein Architekt sein Haus bewertet hat, und reagiert auf Chat."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-143517.mp4",
+        "dauer": 21.63,
+        "ende": 20.04,
+        "heat": 0.4692,
+        "id": "yt-kVrqbyNNogs-143517",
+        "kategorie": "fails",
+        "kontext_start": 2.2,
+        "kurztitel": "Butter-Unterhändler fliegt",
+        "layout": {
+          "art": "facecam",
+          "gesichter": [
+            [
+              1003,
+              464,
+              136,
+              155
+            ]
+          ],
+          "spannen": [
+            [
+              218,
+              627
+            ]
+          ]
+        },
+        "moment": 12.4,
+        "offset": 143.52,
+        "punkte": 5,
+        "quelle": "youtube",
+        "reaktion_ende": 18.9,
+        "start": 2.17,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-143517.jpg",
+        "titel": "Best of Trymacs | November | Lost Moments ab 02:23",
+        "video": "kVrqbyNNogs",
+        "views": 469,
+        "worum": "Trymacs wird als 'Butter-Unterhändler' bezeichnet und versucht etwas zum Fliegen zu bringen, was erst misslingt dann gelingt."
+      },
+      {
+        "asset_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-527417.mp4",
+        "dauer": 11.91,
+        "ende": 9.7,
+        "heat": 0.5212,
+        "id": "yt-kVrqbyNNogs-527417",
+        "kategorie": "lost",
+        "kontext_start": 1.1,
+        "kurztitel": "Trimack statt Trymacs",
+        "layout": {
+          "art": "eine",
+          "gesichter": [
+            [
+              546,
+              56,
+              202,
+              272
+            ]
+          ],
+          "spannen": [
+            [
+              13,
+              353
+            ]
+          ]
+        },
+        "moment": 6.8,
+        "offset": 527.42,
+        "punkte": 3,
+        "quelle": "youtube",
+        "reaktion_ende": 8.7,
+        "start": 1.1,
+        "thumbnail_url": "https://github.com/gunnarmech/streamer-clips/releases/download/bestof/bestof-yt-kVrqbyNNogs-527417.jpg",
+        "titel": "Best of Trymacs | November | Lost Moments ab 08:47",
+        "video": "kVrqbyNNogs",
+        "views": 521,
+        "worum": "Ein Gesprächsfragment über Wörter geben und Üben, wobei 'Trimack' falsch ausgesprochen wird."
+      }
+    ],
+    "quelle": "bestof",
+    "status": "vorgeschlagen",
+    "teil": 1,
+    "titel": "Top 5 Trymacs: Seine krassesten Lost Moments im November",
+    "video": "kVrqbyNNogs"
   }
 }
